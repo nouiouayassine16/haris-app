@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة حارس الشاملة للأمن السيبراني والصناعي | Haris Cyber & ICS Command Center</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js for 3D Industrial Digital Twin -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <!-- Google Fonts: Cairo & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Cairo', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            soc: {
+              bg: '#040914',
+              panel: '#0A1224',
+              card: '#101B36',
+              border: '#1C2D54',
+              neon: '#10B981',
+              danger: '#EF4444',
+              warning: '#F59E0B',
+              cyan: '#06B6D4',
+              sky: '#0EA5E9',
+              purple: '#8B5CF6',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #040914;
+      color: #F1F5F9;
+      font-family: 'Cairo', sans-serif;
+      overflow-x: hidden;
+    }
+    .cyber-grid {
+      background-image:
+        linear-gradient(to right, rgba(28, 45, 84, 0.28) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(28, 45, 84, 0.28) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .glass-card {
+      background: rgba(10, 18, 36, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid #1C2D54;
+    }
+    .glow-sky { box-shadow: 0 0 22px rgba(14, 165, 233, 0.25); }
+    .glow-neon { box-shadow: 0 0 22px rgba(16, 185, 129, 0.25); }
+    .glow-danger { box-shadow: 0 0 26px rgba(239, 68, 68, 0.35); }
+    .glow-warn { box-shadow: 0 0 22px rgba(245, 158, 11, 0.25); }
+
+    .lockdown-active .glass-card {
+      border-color: rgba(239, 68, 68, 0.65) !important;
+      box-shadow: 0 0 24px rgba(239, 68, 68, 0.18) !important;
+    }
+
+    @keyframes pulseBeacon {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.88); }
+    }
+    .pulse-beacon { animation: pulseBeacon 1.4s infinite; }
+
+    @keyframes alertFlash {
+      0%, 100% { border-color: rgba(239, 68, 68, 0.9); box-shadow: 0 0 28px rgba(239, 68, 68, 0.35); }
+      50% { border-color: rgba(239, 68, 68, 0.25); box-shadow: 0 0 8px rgba(239, 68, 68, 0.1); }
+    }
+    .under-attack-flash { animation: alertFlash 1s infinite; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .tab-fade { animation: slideIn 0.28s ease forwards; }
+
+    /* 3D Canvas Container */
+    #canvas3d-container {
+      position: relative;
+      width: 100%;
+      height: 390px;
+      border-radius: 1rem;
+      overflow: hidden;
+      cursor: grab;
+      background: #040812;
+    }
+    #canvas3d-container:active { cursor: grabbing; }
+    @media (max-width: 640px) {
+      #canvas3d-container { height: 310px; }
+    }
+    .floating-3d-label {
+      position: absolute;
+      pointer-events: auto;
+      transform: translate(-50%, -100%);
+      transition: transform 0.12s ease-out;
+      z-index: 10;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #040914; }
+    ::-webkit-scrollbar-thumb { background: #1C2D54; border-radius: 6px; }
+    ::-webkit-scrollbar-thumb:hover { background: #0EA5E9; }
+
+    /* Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      width: 100%;
+      height: 6px;
+      background: #1C2D54;
+      border-radius: 99px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #0EA5E9;
+      border: 2px solid #040914;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(14, 165, 233, 0.8);
+    }
+  </style>
+</head>
+<body class="cyber-grid min-h-screen flex flex-col selection:bg-soc-sky selection:text-white">
+
+  <!-- EMERGENCY LOCKDOWN BANNER -->
+  <div id="lockdownBanner" class="hidden bg-red-600/95 text-white px-4 py-2 text-center font-bold text-xs sm:text-sm tracking-wide flex items-center justify-center gap-2.5 z-50 border-b border-red-400 animate-pulse">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span>تحذير: وضع الإغلاق الطارئ الشامل مُفعّل (EMERGENCY LOCKDOWN) — جميع المنافذ الفيزيائية والبرمجية مغلقة ومفصولة عن الشبكة!</span>
+  </div>
+
+  <!-- TOP SOVEREIGN LIVE TELEMETRY BAR -->
+  <div class="bg-soc-panel/95 border-b border-soc-border px-4 sm:px-6 py-2 text-xs flex flex-wrap items-center justify-between gap-2 z-50">
+    <div class="flex items-center gap-3">
+      <span id="globalDefconBadge" class="inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-soc-neon/15 border border-soc-neon/40 text-soc-neon font-bold">
+        <span class="w-2 h-2 rounded-full bg-soc-neon pulse-beacon"></span>
+        <span>حالة الدفاع: مستقر (DEFCON 4 • AIR-GAP & IT+OT ACTIVE)</span>
+      </span>
+      <span class="hidden xl:inline text-slate-600">|</span>
+      <span class="hidden xl:inline text-slate-400">مركز القيادة الموحد للأمن السيبراني والصناعي — الجزائر</span>
+    </div>
+
+    <div class="flex items-center gap-3 sm:gap-4 font-mono text-[11px]">
+      <span class="text-soc-cyan hidden md:inline">AIR-GAP: <strong id="topAirgapVal" class="text-white">99.98%</strong></span>
+      <span class="text-slate-400 hidden sm:inline">PPS: <strong id="livePpsCounter" class="text-soc-neon">14,820</strong> pkt/s</span>
+      <span id="liveClock" class="px-2.5 py-0.5 rounded bg-soc-card border border-soc-border text-white font-bold">18:30:00</span>
+    </div>
+  </div>
+
+  <!-- MAIN COMMAND HEADER & NAVIGATION -->
+  <header class="sticky top-0 z-40 bg-soc-bg/90 backdrop-blur-md border-b border-soc-border">
+    <div class="max-w-[1480px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <!-- Brand -->
+      <div class="flex items-center gap-3.5">
+        <div id="brandShieldBox" class="w-12 h-12 rounded-2xl bg-gradient-to-br from-soc-sky via-blue-700 to-soc-card border border-soc-sky/60 flex items-center justify-center text-2xl glow-sky shrink-0 transition-all">
+          🛡️
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-xl font-black text-white tracking-tight">
+              منصة حارس الشاملة للأمن السيبراني والصناعي
+            </h1>
+            <span dir="ltr" class="font-mono text-[11px] px-2.5 py-0.5 rounded-md bg-soc-sky/15 text-soc-sky border border-soc-sky/30 font-bold">
+              Haris Cyber & ICS
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            منظومة عمليات حية موحدة لحماية الشبكات المعلوماتية (IT) وأنظمة التحكم الصناعي (OT / SCADA / USB)
+          </p>
+        </div>
+      </div>
+
+      <!-- Global Quick Metrics + Emergency Lockdown Control -->
+      <div class="flex flex-wrap items-center gap-2.5 text-xs">
+        <div class="px-3 py-1.5 rounded-xl bg-soc-panel border border-soc-border text-center">
+          <div class="text-[10px] text-slate-400">هجمات IT محظورة</div>
+          <div id="hdrItBlocked" class="font-mono font-black text-sm text-soc-sky">24,910</div>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-soc-panel border border-soc-border text-center">
+          <div class="text-[10px] text-slate-400">تهديدات OT مصدودة</div>
+          <div id="hdrOtBlocked" class="font-mono font-black text-sm text-soc-neon">318</div>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-soc-panel border border-soc-border text-center">
+          <div class="text-[10px] text-slate-400">شهادات نشطة</div>
+          <div id="hdrActiveCerts" class="font-mono font-black text-sm text-amber-400">2</div>
+        </div>
+
+        <button onclick="toggleLockdown()" id="btnLockdown" class="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/60 text-red-400 font-extrabold text-xs transition glow-danger cursor-pointer">
+          <i class="fa-solid fa-lock" id="lockdownIcon"></i>
+          <span id="lockdownBtnText">إغلاق طارئ شامل</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 5 UNIFIED NAVIGATION TABS -->
+    <div class="max-w-[1480px] mx-auto px-4 sm:px-6 pb-3 flex items-center gap-2 overflow-x-auto">
+      <button onclick="switchMainTab('soc')" data-tab="soc" class="main-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold bg-soc-sky text-white shadow-lg glow-sky whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+        <i class="fa-solid fa-earth-africa"></i>
+        <span>1. مركز العمليات والرادار الحي (SOC & Radar)</span>
+      </button>
+
+      <button onclick="switchMainTab('scada')" data-tab="scada" class="main-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-soc-panel text-slate-300 hover:text-white border border-soc-border whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+        <i class="fa-solid fa-industry"></i>
+        <span>2. التوأم الرقمي والمحطة الصناعية (3D Digital Twin & SCADA)</span>
+      </button>
+
+      <button onclick="switchMainTab('kiosk')" data-tab="kiosk" class="main-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-soc-panel text-slate-300 hover:text-white border border-soc-border whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+        <i class="fa-brands fa-usb"></i>
+        <span>3. محطة تعقيم USB والشهادات الرقمية (Kiosk & Certs)</span>
+      </button>
+
+      <button onclick="switchMainTab('toolkit')" data-tab="toolkit" class="main-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-soc-panel text-slate-300 hover:text-white border border-soc-border whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+        <i class="fa-solid fa-toolbox"></i>
+        <span>4. مختبر الأدوات السيبرانية (Cyber Toolkit)</span>
+      </button>
+
+      <button onclick="switchMainTab('roi')" data-tab="roi" class="main-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-soc-panel text-slate-300 hover:text-white border border-soc-border whitespace-nowrap flex items-center gap-2 transition cursor-pointer">
+        <i class="fa-solid fa-file-shield"></i>
+        <span>5. الجدوى وسجل التدقيق الموحد (ROI & Audit)</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="max-w-[1480px] w-full mx-auto px-4 sm:px-6 py-6 flex-1">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: LIVE SOC, RADAR, ACTIVE DEFENSE & WEEKLY STATS                 -->
+    <!-- ===================================================================== -->
+    <section id="tab-soc" class="main-tab-section tab-fade space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Animated Threat Radar Map (8 cols) -->
+        <div class="lg:col-span-8 glass-card rounded-3xl p-5 flex flex-col justify-between relative overflow-hidden">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                <i class="fa-solid fa-satellite-dish text-soc-sky"></i>
+                <span>رادار التهديدات السيبرانية الحية (عالمياً • البنية التحتية في الجزائر)</span>
+              </h2>
+              <p class="text-xs text-slate-400">رصد حي لمحاولات الاختراق الموجهة للشبكات المعلوماتية (IT) والمنشآت الصناعية (OT)</p>
+            </div>
+            <div class="flex items-center gap-3 text-[11px] font-mono">
+              <span class="flex items-center gap-1.5 text-soc-danger"><span class="w-2.5 h-2.5 rounded-full bg-soc-danger"></span> هجوم IT</span>
+              <span class="flex items-center gap-1.5 text-soc-warning"><span class="w-2.5 h-2.5 rounded-full bg-soc-warning"></span> استهداف OT/ICS</span>
+              <span class="flex items-center gap-1.5 text-soc-neon"><span class="w-2.5 h-2.5 rounded-full bg-soc-neon"></span> تم الصدّ</span>
+            </div>
+          </div>
+
+          <div id="threatMapContainer" class="relative w-full h-[300px] sm:h-[340px] bg-soc-bg rounded-2xl border border-soc-border overflow-hidden">
+            <canvas id="threatMapCanvas" class="w-full h-full block"></canvas>
+            <div class="absolute bottom-3 right-3 bg-soc-panel/90 backdrop-blur border border-soc-sky/40 rounded-xl px-3 py-2 text-xs">
+              <div class="font-bold text-soc-sky flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-soc-neon pulse-beacon"></span>
+                <span>مركز المراقبة الوطني (الجزائر العاصمة / حاسي مسعود / أرزيو)</span>
+              </div>
+              <div dir="ltr" class="font-mono text-[10px] text-slate-400 mt-0.5 text-right">LAT: 36.75° N | LON: 3.05° E • DDoS & ICS Deep Packet Inspection</div>
+            </div>
+          </div>
+
+          <!-- Live Telemetry Gauges -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4">
+            <div class="bg-soc-card/90 border border-soc-border rounded-2xl p-3.5">
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>حمل المعالج (SOC)</span>
+                <span id="gaugeCpuText" class="font-mono font-bold text-soc-sky">38%</span>
+              </div>
+              <div class="w-full h-2 bg-soc-bg rounded-full overflow-hidden">
+                <div id="gaugeCpuBar" class="h-full bg-soc-sky transition-all duration-500" style="width: 38%"></div>
+              </div>
+            </div>
+
+            <div class="bg-soc-card/90 border border-soc-border rounded-2xl p-3.5">
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>تدفق الشبكة</span>
+                <span id="gaugeNetText" class="font-mono font-bold text-soc-cyan">4.2 Gbps</span>
+              </div>
+              <div class="w-full h-2 bg-soc-bg rounded-full overflow-hidden">
+                <div id="gaugeNetBar" class="h-full bg-soc-cyan transition-all duration-500" style="width: 54%"></div>
+              </div>
+            </div>
+
+            <div class="bg-soc-card/90 border border-soc-border rounded-2xl p-3.5">
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>سلامة SCADA</span>
+                <span id="gaugeScadaText" class="font-mono font-bold text-soc-neon">99.98%</span>
+              </div>
+              <div class="w-full h-2 bg-soc-bg rounded-full overflow-hidden">
+                <div id="gaugeScadaBar" class="h-full bg-soc-neon transition-all duration-500" style="width: 99%"></div>
+              </div>
+            </div>
+
+            <div class="bg-soc-card/90 border border-soc-border rounded-2xl p-3.5">
+              <div class="flex justify-between text-xs text-slate-400 mb-1">
+                <span>مؤشر الخطر اللحظي</span>
+                <span id="gaugeRiskText" class="font-mono font-bold text-soc-neon">منخفض</span>
+              </div>
+              <div class="w-full h-2 bg-soc-bg rounded-full overflow-hidden">
+                <div id="gaugeRiskBar" class="h-full bg-soc-neon transition-all duration-500" style="width: 20%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Active Defense Toggles + Live Feed (4 cols) -->
+        <div class="lg:col-span-4 flex flex-col gap-6">
+          <div class="glass-card rounded-3xl p-5 space-y-3">
+            <div class="border-b border-soc-border pb-3 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm sm:text-base font-extrabold text-white">درع الحماية التفاعلي (Active Defense)</h3>
+                <p class="text-[11px] text-slate-400">تحكم في طبقات الدفاع لحماية الشبكة لحظياً</p>
+              </div>
+              <span id="activeShieldCount" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-soc-neon/15 text-soc-neon font-bold">4/4 نشط</span>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-soc-card border border-soc-border">
+              <div>
+                <div class="text-xs font-bold text-white">جدار الحماية الذكي (NGFW)</div>
+                <div class="text-[10px] text-slate-400">تصفية حزم IT ومنع DDoS</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked onchange="toggleDefenseLayer('NGFW', this.checked)" class="sr-only peer defense-toggle" />
+                <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-soc-neon"></div>
+              </label>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-soc-card border border-soc-border">
+              <div>
+                <div class="text-xs font-bold text-white">كشف التسلل الصناعي (OT IDS/IPS)</div>
+                <div class="text-[10px] text-slate-400">فحص عميق لبروتوكولات Modbus & S7</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked onchange="toggleDefenseLayer('OT-IDS/IPS', this.checked)" class="sr-only peer defense-toggle" />
+                <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-soc-neon"></div>
+              </label>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-soc-card border border-soc-border">
+              <div>
+                <div class="text-xs font-bold text-white">صمام العزل أحادي الاتجاه (Data Diode)</div>
+                <div class="text-[10px] text-slate-400">عزل فيزيائي لشبكة التحكم عن الإنترنت</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked onchange="toggleDefenseLayer('Data-Diode', this.checked)" class="sr-only peer defense-toggle" />
+                <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-soc-neon"></div>
+              </label>
+            </div>
+
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-soc-card border border-soc-border">
+              <div>
+                <div class="text-xs font-bold text-white">سياسة الثقة المعدومة (Zero-Trust)</div>
+                <div class="text-[10px] text-slate-400">التحقق المستمر من هوية الأجهزة والمهندسين</div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer">
+                <input type="checkbox" checked onchange="toggleDefenseLayer('Zero-Trust', this.checked)" class="sr-only peer defense-toggle" />
+                <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-soc-neon"></div>
+              </label>
+            </div>
+          </div>
+
+          <!-- Live Threat Feed -->
+          <div class="glass-card rounded-3xl p-5 flex-1 flex flex-col">
+            <div class="flex items-center justify-between border-b border-soc-border pb-2.5 mb-3">
+              <h3 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-soc-danger pulse-beacon"></span>
+                <span>بث التهديدات الحية (Live Feed)</span>
+              </h3>
+              <span class="font-mono text-[10px] text-soc-sky">REAL-TIME STREAM</span>
+            </div>
+            <div id="liveStreamFeed" class="space-y-2 overflow-y-auto max-h-[210px] pr-1 font-mono text-[11px]"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Weekly Stats Chart + Protocol Distribution -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 glass-card rounded-3xl p-5 flex flex-col justify-between">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-base font-extrabold text-white">إحصائيات الفحص والتصدي الأسبوعية</h3>
+              <p class="text-xs text-slate-400">مقارنة الأقراص المعقمة مقابل الهجمات المحجوبة خلال 7 أيام</p>
+            </div>
+            <div class="flex items-center gap-4 text-xs">
+              <span class="flex items-center gap-1.5 text-soc-neon font-semibold"><span class="w-3 h-3 rounded-sm bg-soc-neon"></span> أقراص سليمة</span>
+              <span class="flex items-center gap-1.5 text-soc-danger font-semibold"><span class="w-3 h-3 rounded-sm bg-soc-danger"></span> تهديدات محجوبة</span>
+            </div>
+          </div>
+
+          <div id="weeklyChart" class="h-48 flex items-end justify-between gap-2 sm:gap-4 pt-6 pb-2 px-2 border-b border-soc-border relative"></div>
+          <div id="weeklyLabels" class="flex justify-between gap-2 sm:gap-4 pt-2 px-2 text-[11px] font-semibold text-slate-400"></div>
+        </div>
+
+        <div class="lg:col-span-5 glass-card rounded-3xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-extrabold text-white mb-1">توزيع الهجمات حسب البروتوكول الصناعي</h3>
+            <p class="text-xs text-slate-400 mb-5">تحليل البروتوكولات الأكثر استهدافاً في قطاع الطاقة والصناعة</p>
+
+            <div class="space-y-3.5">
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span dir="ltr" class="font-mono text-soc-cyan">Modbus TCP</span>
+                  <span class="text-slate-300">46%</span>
+                </div>
+                <div class="w-full h-2 bg-soc-bg rounded-full overflow-hidden">
+                  <div class="h-full bg-soc-danger rounded-full" style="width: 46%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span dir="ltr" class="font-mono text-soc-cyan">Siemens S7comm / Profinet</span>
+                  <span class="text-slate-300">32%</span>
+                </div>
+                <div class="w-full h-2 bg-soc-bg rounded-full overflow-hidden">
+                  <div class="h-full bg-soc-warning rounded-full" style="width: 32%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span dir="ltr" class="font-mono text-soc-cyan">EtherNet/IP (CIP)</span>
+                  <span class="text-slate-300">14%</span>
+                </div>
+                <div class="w-full h-2 bg-soc-bg rounded-full overflow-hidden">
+                  <div class="h-full bg-soc-purple rounded-full" style="width: 14%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs font-bold mb-1">
+                  <span dir="ltr" class="font-mono text-soc-cyan">IEC 61850 (Substation)</span>
+                  <span class="text-slate-300">8%</span>
+                </div>
+                <div class="w-full h-2 bg-soc-bg rounded-full overflow-hidden">
+                  <div class="h-full bg-soc-cyan rounded-full" style="width: 8%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 p-3 rounded-xl bg-soc-card/80 border border-soc-border text-[11px] text-slate-300">
+            <strong class="text-soc-neon"><i class="fa-solid fa-shield-check ml-1"></i> آلية الحماية المعتمدة (DPI + Air-Gap):</strong>
+            تفكيك حزم البيانات الصناعية على مستوى الطبقة السابعة ومنع أوامر الكتابة غير المصرح بها مثل <span dir="ltr" class="font-mono text-soc-sky">Write Register (0x06)</span>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: 3D INDUSTRIAL DIGITAL TWIN & LIVE SCADA SIMULATOR              -->
+    <!-- ===================================================================== -->
+    <section id="tab-scada" class="main-tab-section hidden tab-fade space-y-6">
+      <!-- Attack Simulation Control Banner -->
+      <div id="scadaAlertBanner" class="glass-card rounded-3xl p-5 flex flex-wrap items-center justify-between gap-4 transition-all">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2.5">
+            <span id="scadaStatusDot" class="w-3 h-3 rounded-full bg-soc-neon pulse-beacon"></span>
+            <h2 id="scadaStatusTitle" class="text-base sm:text-lg font-black text-white">
+              المنشأة الصناعية الموحدة (SCADA Plant #01) — الوضع الطبيعي
+            </h2>
+          </div>
+          <p id="scadaStatusDesc" class="text-xs text-slate-400">
+            جميع المتحكمات المنطقية (PLCs) والصمامات تعمل ضمن الحدود التشغيلية الآمنة تحت حماية العزل الهوائي ومنصة حارس.
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="attackTypeSelect" class="rounded-xl bg-soc-card border border-soc-border px-3 py-2.5 text-xs font-bold text-white focus:border-soc-sky focus:outline-none">
+            <option value="modbus">هجوم حقن أوامر Modbus TCP (تضخيم الضغط)</option>
+            <option value="spoofing">هجوم تزييف الحساسات (Sensor Spoofing)</option>
+            <option value="ransomware">هجوم تشفير شاشات التشغيل (HMI Ransomware)</option>
+          </select>
+
+          <button id="btnSimAttack" onclick="triggerScadaAttack()" class="px-4 py-2.5 rounded-xl bg-soc-danger hover:bg-red-500 text-white font-extrabold text-xs sm:text-sm flex items-center gap-2 glow-danger transition cursor-pointer">
+            <i class="fa-solid fa-biohazard"></i>
+            <span>محاكاة هجوم سيبراني</span>
+          </button>
+
+          <button id="btnNeutralizeAttack" onclick="neutralizeScadaAttack()" class="hidden px-4 py-2.5 rounded-xl bg-soc-neon hover:bg-emerald-400 text-soc-bg font-black text-xs sm:text-sm flex items-center gap-2 glow-neon transition cursor-pointer">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>تفعيل بروتوكول حارس لصد الهجوم!</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3D Digital Twin + Live SCADA Waveform -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- 3D Interactive Scene (7 cols) -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+                <span>التوأم الرقمي ثلاثي الأبعاد للبنية الصناعية المعزولة</span>
+                <span dir="ltr" class="font-mono text-[11px] text-soc-cyan bg-cyan-950/60 border border-cyan-500/30 px-2 py-0.5 rounded">3D Digital Twin</span>
+              </h3>
+              <p class="text-xs text-slate-400">اسحب للتدوير • مرر للتقريب • انقر على أي وحدة صناعية لفحص قياساتها وحالة منفذها</p>
+            </div>
+            <button onclick="resetCamera3D()" class="px-3 py-1.5 rounded-lg bg-soc-card hover:bg-soc-border text-slate-300 border border-soc-border text-xs font-bold transition cursor-pointer">
+              إعادة ضبط الكاميرا
+            </button>
+          </div>
+
+          <div id="canvas3d-container" class="border border-soc-border">
+            <div id="labels3dOverlay" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+
+            <!-- Selected PLC Telemetry Inspector -->
+            <div id="plcInspectorDrawer" class="hidden absolute bottom-3 right-3 left-3 sm:left-auto sm:w-80 glass-card rounded-xl p-4 border border-soc-cyan/50 z-20">
+              <div class="flex items-start justify-between border-b border-soc-border pb-2 mb-2.5">
+                <div>
+                  <span id="inspBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-soc-neon/20 text-soc-neon border border-soc-neon/30">ISOLATED & SAFE</span>
+                  <h4 id="inspName" class="text-sm font-bold text-white mt-1">وحدة التوربينات الغازية #01</h4>
+                  <p id="inspProto" dir="ltr" class="text-[11px] font-mono text-soc-cyan text-right">Siemens S7-1500 • Profinet</p>
+                </div>
+                <button onclick="closeInspector()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+                  <i class="fa-solid fa-xmark"></i>
+                </button>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="bg-soc-bg/90 p-2 rounded-lg border border-soc-border">
+                  <span class="text-slate-400 block text-[10px]">درجة الحرارة</span>
+                  <span id="inspTemp" dir="ltr" class="font-mono font-bold text-soc-neon">412.5 °C</span>
+                </div>
+                <div class="bg-soc-bg/90 p-2 rounded-lg border border-soc-border">
+                  <span class="text-slate-400 block text-[10px]">الضغط التشغيلي</span>
+                  <span id="inspPress" dir="ltr" class="font-mono font-bold text-soc-cyan">18.4 Bar</span>
+                </div>
+                <div class="bg-soc-bg/90 p-2 rounded-lg border border-soc-border">
+                  <span class="text-slate-400 block text-[10px]">المنفذ الفيزيائي</span>
+                  <span id="inspPort" class="font-bold text-amber-400 text-[11px]">مغلق فيزيائياً</span>
+                </div>
+                <div class="bg-soc-bg/90 p-2 rounded-lg border border-soc-border">
+                  <span class="text-slate-400 block text-[10px]">آخر شهادة تحديث</span>
+                  <span id="inspCert" dir="ltr" class="font-mono text-slate-300 text-[10px]">SHA256:9f84..e1</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live 3D Alert Toast -->
+            <div id="scene3dAlert" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-red-950/95 border border-red-500 text-red-200 text-xs font-bold flex items-center gap-2 shadow-2xl whitespace-nowrap">
+              <i class="fa-solid fa-shield-halved"></i>
+              <span id="scene3dAlertText">تم اعتراض حزمة خبيثة!</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live SCADA Waveform & PLC Nodes List (5 cols) -->
+        <div class="lg:col-span-5 flex flex-col gap-6">
+          <div class="glass-card rounded-3xl p-5 flex flex-col justify-between">
+            <div class="flex items-center justify-between border-b border-soc-border pb-3 mb-3">
+              <div>
+                <h3 class="text-base font-extrabold text-white">مخطط القياسات الحية (SCADA Telemetry)</h3>
+                <p class="text-[11px] text-slate-400">مراقبة لحظية للضغط (Bar) والحرارة (°C) والجهد (V)</p>
+              </div>
+              <span id="telemetryStateTag" class="font-mono text-xs px-2.5 py-1 rounded bg-soc-neon/15 text-soc-neon font-bold">STABLE</span>
+            </div>
+
+            <div class="w-full h-[185px] bg-soc-bg rounded-2xl border border-soc-border overflow-hidden">
+              <canvas id="scadaChartCanvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 mt-3 text-center font-mono text-xs">
+              <div class="p-2.5 rounded-xl bg-soc-card border border-soc-border">
+                <div class="text-[10px] text-slate-400 font-sans">الضغط</div>
+                <div class="font-black text-soc-cyan mt-0.5"><span id="valPressure">64.2</span> Bar</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-soc-card border border-soc-border">
+                <div class="text-[10px] text-slate-400 font-sans">الحرارة</div>
+                <div class="font-black text-amber-400 mt-0.5"><span id="valTemp">41.5</span> °C</div>
+              </div>
+              <div class="p-2.5 rounded-xl bg-soc-card border border-soc-border">
+                <div class="text-[10px] text-slate-400 font-sans">الجهد</div>
+                <div class="font-black text-white mt-0.5"><span id="valVoltage">380</span> V</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 PLC Nodes Status List -->
+          <div class="glass-card rounded-3xl p-5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-white">وحدات التحكم الصناعية (PLCs)</h3>
+              <button onclick="stabilizeValvesManually()" class="text-[11px] px-2.5 py-1 rounded-lg bg-soc-card hover:bg-soc-border text-soc-sky border border-soc-sky/40 font-bold cursor-pointer">
+                موازنة الصمامات يدوياً
+              </button>
+            </div>
+            <div id="plcCardsList" class="space-y-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: UNIFIED USB KIOSK & ZERO-TRUST CERTIFICATES                    -->
+    <!-- ===================================================================== -->
+    <section id="tab-kiosk" class="main-tab-section hidden tab-fade space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Interactive USB Sanitization Kiosk (7 cols) -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-soc-border pb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-white">محطة فحص وتعقيم وسائط USB (Haris SecuPlug Kiosk)</h2>
+              <p class="text-xs text-slate-400">بوابة العبور الإلزامية قبل ربط أي قرص تخزين بالشبكة الصناعية المعزولة</p>
+            </div>
+            <span class="font-mono text-xs px-3 py-1 rounded-lg bg-soc-card text-soc-sky border border-soc-border">KIOSK-DZ-ALPHA</span>
+          </div>
+
+          <!-- Scenarios -->
+          <div class="space-y-2.5">
+            <button type="button" onclick="selectUsbScenario('clean')" id="usb-scen-clean" class="usb-scen-btn w-full text-right p-4 rounded-2xl bg-soc-card border-2 border-soc-sky flex items-center justify-between transition cursor-pointer">
+              <div>
+                <div class="text-sm font-bold text-white">1. قرص تحديث برمجي موثوق (USB_MAINT_SONATRACH_04)</div>
+                <div dir="ltr" class="font-mono text-xs text-slate-400 mt-0.5 text-right">Siemens_S7_Firmware_v4.2.bin • turbine_calibration.csv</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-soc-neon/15 text-soc-neon text-xs font-bold shrink-0">موقّع وسليم</span>
+            </button>
+
+            <button type="button" onclick="selectUsbScenario('quarantine')" id="usb-scen-quarantine" class="usb-scen-btn w-full text-right p-4 rounded-2xl bg-soc-card border border-soc-border hover:border-soc-warning/60 flex items-center justify-between transition cursor-pointer">
+              <div>
+                <div class="text-sm font-bold text-white">2. قرص صيانة غير موقّع رقمياً (USB_HMI_VENDOR_02)</div>
+                <div dir="ltr" class="font-mono text-xs text-slate-400 mt-0.5 text-right">maintenance_script_unsigned.sh • unsigned_hook.dll</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-soc-warning/15 text-soc-warning text-xs font-bold shrink-0">بدون توقيع</span>
+            </button>
+
+            <button type="button" onclick="selectUsbScenario('malware')" id="usb-scen-malware" class="usb-scen-btn w-full text-right p-4 rounded-2xl bg-soc-card border border-soc-border hover:border-soc-danger/60 flex items-center justify-between transition cursor-pointer">
+              <div>
+                <div class="text-sm font-bold text-white">3. هجوم Stuxnet-like / حقن أوامر Modbus (USB_CONTRACTOR_X9)</div>
+                <div dir="ltr" class="font-mono text-xs text-slate-400 mt-0.5 text-right">payload_modbus_override.dll • stuxnet_s7_inject.exe</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-soc-danger/15 text-soc-danger text-xs font-bold shrink-0">تهديد حرج</span>
+            </button>
+          </div>
+
+          <!-- Real Local File Inspection -->
+          <label class="block p-4 rounded-2xl border-2 border-dashed border-soc-border hover:border-soc-sky bg-soc-bg/70 text-center cursor-pointer transition">
+            <input type="file" id="kioskFileInput" class="hidden" onchange="handleKioskLocalFile(event)" />
+            <div id="kioskFileText" class="text-sm font-bold text-slate-200">
+              <i class="fa-solid fa-file-arrow-up text-soc-sky ml-1.5"></i>
+              أو اختر ملفاً حقيقياً من حاسوبك لفحصه محلياً وحساب بصمته SHA-256
+            </div>
+            <div dir="ltr" class="font-mono text-[10px] text-slate-500 mt-1">100% Client-Side Sandbox • Zero Data Leaves Your Browser</div>
+          </label>
+
+          <!-- Start Scan Button -->
+          <button id="btnKioskScan" onclick="executeUsbScan()" class="w-full py-4 rounded-2xl bg-gradient-to-l from-soc-sky to-blue-600 hover:from-sky-400 hover:to-blue-500 text-white font-black text-sm sm:text-base flex items-center justify-center gap-2.5 glow-sky transition cursor-pointer">
+            <i class="fa-solid fa-shield-virus"></i>
+            <span>بدء الفحص العميق والتعقيم (4 مراحل)</span>
+          </button>
+
+          <!-- 4-Stage Progress Pipeline -->
+          <div id="kioskProgressWrap" class="hidden space-y-2.5">
+            <div class="flex justify-between text-xs font-bold">
+              <span id="kioskStageText" class="text-soc-sky">جاري عزل المنفذ الفيزيائي...</span>
+              <span id="kioskPctText" class="font-mono text-white">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-soc-bg rounded-full overflow-hidden border border-soc-border">
+              <div id="kioskProgressBar" class="h-full w-0 bg-gradient-to-l from-soc-neon to-soc-sky transition-all duration-300"></div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px] font-mono">
+              <div id="kstage-1" class="p-2 rounded-lg bg-soc-card border border-soc-border text-slate-400 text-center">1. عزل فيزيائي</div>
+              <div id="kstage-2" class="p-2 rounded-lg bg-soc-card border border-soc-border text-slate-400 text-center">2. فحص تواقيع</div>
+              <div id="kstage-3" class="p-2 rounded-lg bg-soc-card border border-soc-border text-slate-400 text-center">3. تحليل DPI</div>
+              <div id="kstage-4" class="p-2 rounded-lg bg-soc-card border border-soc-border text-slate-400 text-center">4. شهادة SHA-256</div>
+            </div>
+          </div>
+
+          <!-- Scan Result Box -->
+          <div id="kioskResultCard" class="hidden rounded-2xl p-5 border"></div>
+        </div>
+
+        <!-- Right: Token Verifier & Architecture (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+          <div class="glass-card rounded-3xl p-6 space-y-3">
+            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-key text-soc-neon"></i>
+              <span>التحقق من صلاحية شهادة عبور (Token Verifier)</span>
+            </h3>
+            <p class="text-xs text-slate-400">أدخل رمز الشهادة أو معرّفها للتأكد من اعتمادها قبل فتح منفذ وحدة PLC:</p>
+            <div class="flex gap-2">
+              <input id="tokenVerifyInput" type="text" placeholder="مثال: CERT-8841 أو HARIS-XXXX-DZ" class="flex-1 rounded-xl bg-soc-bg border border-soc-border px-3 py-2.5 text-xs font-mono text-white focus:border-soc-sky focus:outline-none" />
+              <button onclick="verifyIssuedToken()" class="px-4 py-2.5 rounded-xl bg-soc-neon text-soc-bg font-extrabold text-xs hover:bg-emerald-400 transition cursor-pointer">تحقق</button>
+            </div>
+            <div id="tokenVerifyFeedback" class="text-xs text-slate-400">الشهادات النشطة تفتح منفذ PLC المستهدف مؤقتاً لمدة 15 دقيقة.</div>
+          </div>
+
+          <div class="glass-card rounded-3xl p-6 space-y-3.5">
+            <h3 class="text-base font-extrabold text-white border-b border-soc-border pb-3">معمارية التعقيم متعدد الطبقات</h3>
+            <div class="p-3.5 rounded-2xl bg-soc-card border border-soc-border border-r-4 border-r-soc-sky space-y-1">
+              <div class="text-xs font-bold text-white">1. العزل الفيزيائي والبصمة الرقمية (SHA-256)</div>
+              <p class="text-[11px] text-slate-300">قراءة الوسيط في بيئة معزولة ومطابقة البصمات محلياً دون اتصال خارجي.</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-soc-card border border-soc-border border-r-4 border-r-soc-warning space-y-1">
+              <div class="text-xs font-bold text-white">2. التحليل العميق لبروتوكولات الصناعة (DPI)</div>
+              <p class="text-[11px] text-slate-300">فحص حزم <span class="font-mono text-amber-300">Modbus TCP</span> و <span class="font-mono text-amber-300">Siemens S7</span> لمنع حقن أوامر تعديل الصمامات.</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-soc-card border border-soc-border border-r-4 border-r-soc-neon space-y-1">
+              <div class="text-xs font-bold text-white">3. تصريح العبور المؤقت بنظام الثقة الصفرية</div>
+              <p class="text-[11px] text-slate-300">منح نافذة زمنية محددة لفتح منفذ واحد فقط وإغلاقه تلقائياً عند انتهاء الصلاحية.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Zero-Trust Digital Certificates Registry Table -->
+      <div class="glass-card rounded-3xl p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-certificate text-soc-neon"></i>
+              <span>سجل الشهادات الرقمية بنظام الثقة الصفرية (Zero-Trust SHA-256 Registry)</span>
+            </h3>
+            <p class="text-xs text-slate-400">كل شهادة تمنح صلاحية مؤقتة لفتح منفذ وحدة PLC محددة وتُغلق تلقائياً بانتهاء العداد</p>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-right border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-soc-border text-slate-400 text-xs font-bold bg-soc-bg/60">
+                <th class="py-3 px-4">معرّف الشهادة</th>
+                <th class="py-3 px-4">المهندس المعتمد</th>
+                <th class="py-3 px-4">بصمة SHA-256</th>
+                <th class="py-3 px-4">الوحدة المسموحة</th>
+                <th class="py-3 px-4">الصلاحية المتبقية</th>
+                <th class="py-3 px-4">الحالة</th>
+                <th class="py-3 px-4 text-center">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="certsTableBody" class="divide-y divide-soc-border/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: GENERAL CYBERSECURITY TOOLKIT                                  -->
+    <!-- ===================================================================== -->
+    <section id="tab-toolkit" class="main-tab-section hidden tab-fade space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Tool 1: Password Entropy -->
+        <div class="glass-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-soc-border pb-3">
+            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-key text-soc-sky"></i>
+              <span>1. محلل قوة كلمات المرور والإنتروبيا (Password Entropy)</span>
+            </h3>
+            <span class="font-mono text-[11px] text-slate-400">NIST 800-63B</span>
+          </div>
+
+          <input id="pwdInput" type="text" oninput="analyzePasswordLive()" placeholder="اكتب كلمة مرور لاختبار قوتها وزمن كسرها..." class="w-full rounded-xl bg-soc-bg border border-soc-border px-4 py-3 text-sm font-mono text-white focus:border-soc-sky focus:outline-none" />
+
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs font-bold">
+              <span id="pwdStrengthLabel" class="text-slate-400">في انتظار الإدخال...</span>
+              <span id="pwdEntropyBits" class="font-mono text-soc-cyan">0 Bits</span>
+            </div>
+            <div class="w-full h-2.5 bg-soc-bg rounded-full overflow-hidden border border-soc-border">
+              <div id="pwdStrengthBar" class="h-full w-0 bg-soc-danger transition-all duration-300"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-soc-card border border-soc-border">
+              <div class="text-slate-400 text-[11px]">الزمن التقديري للكسر (Brute-Force):</div>
+              <div id="pwdCrackTime" class="font-mono font-bold text-white mt-0.5">—</div>
+            </div>
+            <div class="p-3 rounded-xl bg-soc-card border border-soc-border">
+              <div class="text-slate-400 text-[11px]">ملاءمة حسابات المهندسين (ICS):</div>
+              <div id="pwdIcsCompliance" class="font-bold text-slate-300 mt-0.5">—</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool 2: Live SHA-256 Generator -->
+        <div class="glass-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-soc-border pb-3">
+            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-fingerprint text-soc-neon"></i>
+              <span>2. مولد البصمة الرقمية الفورية (Live SHA-256)</span>
+            </h3>
+            <span class="font-mono text-[11px] text-soc-neon">WEB CRYPTO API</span>
+          </div>
+
+          <textarea id="hashInputText" rows="2" oninput="generateLiveSha256()" placeholder="أدخل أي نص أو أمر برمجي لتوليد بصمة SHA-256 غير قابلة للعكس..." class="w-full rounded-xl bg-soc-bg border border-soc-border px-4 py-2.5 text-xs font-mono text-white focus:border-soc-neon focus:outline-none"></textarea>
+
+          <div class="p-3.5 rounded-xl bg-soc-bg border border-soc-border space-y-1.5">
+            <div class="flex justify-between items-center text-[11px] text-slate-400">
+              <span>البصمة المشفرة (SHA-256 Digest):</span>
+              <button onclick="copySha256Hash()" id="copyHashBtn" class="text-soc-sky hover:underline font-bold cursor-pointer">نسخ البصمة</button>
+            </div>
+            <div id="hashOutputDigest" dir="ltr" class="font-mono text-xs text-soc-neon break-all select-all text-left">
+              e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+            </div>
+          </div>
+        </div>
+
+        <!-- Tool 3: URL & Phishing Scanner -->
+        <div class="glass-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-soc-border pb-3">
+            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-link-slash text-amber-400"></i>
+              <span>3. فاحص الروابط والتصيد الاحتيالي (Phishing Scanner)</span>
+            </h3>
+            <span class="font-mono text-[11px] text-amber-400">HEURISTIC</span>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="urlScanInput" type="text" placeholder="أدخل رابطاً لفحصه (مثال: http://sonatrach-login-update.xyz/auth)" class="flex-1 rounded-xl bg-soc-bg border border-soc-border px-3.5 py-2.5 text-xs font-mono text-white focus:border-amber-400 focus:outline-none" />
+            <button onclick="scanUrlHeuristics()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-soc-bg font-extrabold text-xs transition cursor-pointer">فحص الرابط</button>
+          </div>
+
+          <div id="urlScanResult" class="p-4 rounded-2xl bg-soc-card border border-soc-border text-xs text-slate-300">
+            أدخل أي رابط مشبوه لتحليل البروتوكول، النطاق، وجود عناوين IP مباشرة، أو كلمات التصيد الهندسي.
+          </div>
+        </div>
+
+        <!-- Tool 4: IT & OT Ports Reference -->
+        <div class="glass-card rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between border-b border-soc-border pb-3">
+            <h3 class="text-base font-extrabold text-white flex items-center gap-2">
+              <i class="fa-solid fa-network-wired text-soc-purple"></i>
+              <span>4. مرجع المنافذ والبروتوكولات الحساسة (IT & OT Ports)</span>
+            </h3>
+            <input id="portSearchInput" type="text" oninput="filterPortsTable()" placeholder="بحث (502, SSH, S7...)" class="w-36 sm:w-44 rounded-lg bg-soc-bg border border-soc-border px-2.5 py-1 text-xs font-mono text-white focus:border-soc-sky focus:outline-none" />
+          </div>
+
+          <div class="overflow-x-auto max-h-[195px]">
+            <table class="w-full text-right border-collapse text-xs">
+              <thead>
+                <tr class="bg-soc-bg text-soc-sky border-b border-soc-border">
+                  <th class="p-2.5">المنفذ</th>
+                  <th class="p-2.5">البروتوكول</th>
+                  <th class="p-2.5">البيئة</th>
+                  <th class="p-2.5">المخاطر والتوصية</th>
+                </tr>
+              </thead>
+              <tbody id="portsTableBody" class="divide-y divide-soc-border/50"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: EXECUTIVE ROI CALCULATOR & UNIFIED AUDIT LOG                   -->
+    <!-- ===================================================================== -->
+    <section id="tab-roi" class="main-tab-section hidden tab-fade space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Executive ROI Calculator (5 cols) -->
+        <div class="lg:col-span-5 glass-card rounded-3xl p-6 space-y-5">
+          <div class="border-b border-soc-border pb-3">
+            <h2 class="text-lg font-extrabold text-white">حاسبة الجدوى الاقتصادية والعائد الوقائي (ROI)</h2>
+            <p class="text-xs text-slate-400">تقدير الخسائر التي يتم تفاديها في المنشآت الحيوية الجزائرية</p>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1.5">
+                <span>عدد المواقع / المحطات الصناعية:</span>
+                <span id="roiSitesLabel" class="font-mono text-soc-sky">5 مواقع</span>
+              </div>
+              <input type="range" id="roiSitesSlider" min="1" max="30" value="5" oninput="recalcRoi()" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1.5">
+                <span>عمليات فحص USB يومياً لكل موقع:</span>
+                <span id="roiScansLabel" class="font-mono text-soc-sky">15 عملية / يوم</span>
+              </div>
+              <input type="range" id="roiScansSlider" min="2" max="60" value="15" oninput="recalcRoi()" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold mb-1.5">
+                <span>تكلفة ساعة توقف الإنتاج (مليون سنتيم):</span>
+                <span id="roiCostLabel" class="font-mono text-amber-400">180 مليون سنتيم</span>
+              </div>
+              <input type="range" id="roiCostSlider" min="50" max="500" step="10" value="180" oninput="recalcRoi()" />
+            </div>
+          </div>
+
+          <div class="p-5 rounded-2xl bg-gradient-to-br from-soc-sky/15 to-soc-neon/15 border border-soc-neon/40 text-center space-y-1.5 glow-neon">
+            <div class="text-xs text-slate-300 font-semibold">الخسائر السنوية المحتملة التي يتم تفاديها:</div>
+            <div id="roiSavedOutput" class="text-2xl sm:text-3xl font-black text-soc-neon">2,183 مليون سنتيم / سنة</div>
+            <div class="text-[11px] text-slate-400">مع توفير 75% من تكلفة التراخيص الأجنبية بالعملة الصعبة</div>
+          </div>
+        </div>
+
+        <!-- Unified Live Audit & Forensics Log (7 cols) -->
+        <div class="lg:col-span-7 glass-card rounded-3xl p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-soc-border pb-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-white">سجل الحوادث والتدقيق الجنائي الموحد (IT + OT Audit Log)</h2>
+              <p class="text-xs text-slate-400">يسجل تلقائياً كل عملية فحص USB، محاكاة هجوم SCADA، أو تغيير في درع الحماية</p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1 bg-soc-bg p-1 rounded-xl border border-soc-border">
+                <button onclick="setAuditFilter('all')" data-afilter="all" class="afilter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-soc-card text-white cursor-pointer">الكل</button>
+                <button onclick="setAuditFilter('OT')" data-afilter="OT" class="afilter-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-soc-warning cursor-pointer">صناعي OT</button>
+                <button onclick="setAuditFilter('IT')" data-afilter="IT" class="afilter-btn px-2.5 py-1 rounded-lg text-xs font-bold text-slate-400 hover:text-soc-sky cursor-pointer">معلوماتي IT</button>
+              </div>
+              <button onclick="exportAuditCsv()" class="px-3 py-1.5 rounded-xl bg-soc-card hover:bg-soc-border border border-soc-border text-soc-sky text-xs font-bold cursor-pointer">
+                <i class="fa-solid fa-download ml-1"></i> تصدير CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto max-h-[340px]">
+            <table class="w-full text-right border-collapse text-xs">
+              <thead>
+                <tr class="bg-soc-bg text-soc-sky border-b border-soc-border">
+                  <th class="p-3">التوقيت</th>
+                  <th class="p-3">النطاق</th>
+                  <th class="p-3">المصدر / الوحدة</th>
+                  <th class="p-3">الحدث الأمني والتفاصيل الجنائية</th>
+                  <th class="p-3">الحالة</th>
+                </tr>
+              </thead>
+              <tbody id="unifiedAuditBody" class="divide-y divide-soc-border/50"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-soc-border bg-soc-panel/90 py-4 px-6 text-center text-xs text-slate-400">
+    منصة حارس الشاملة للأمن السيبراني والصناعي (Haris Cyber & ICS Command Center) • منظومة موحدة (IT + OT / 3D SCADA / Zero-Trust USB)
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. UNIFIED GLOBAL STATE
+    // =========================================================================
+    let isLockdown = false;
+    let itBlockedCount = 24910;
+    let otBlockedCount = 318;
+    let airgapIntegrity = 99.98;
+
+    let selectedUsbScenario = 'clean';
+    let customKioskFile = null;
+    let isUsbScanning = false;
+
+    // SCADA Simulation State
+    let scadaUnderAttack = false;
+    let currentAttackType = 'modbus';
+    let scadaPressure = 64.2;
+    let scadaTemp = 41.5;
+    let scadaVoltage = 380;
+    let telemetryHistory = Array.from({ length: 45 }, () => 64 + (Math.random() - 0.5) * 2);
+
+    // 4 Industrial PLC Units (Shared across 3D Digital Twin, SCADA & Certificates)
+    const plcUnits = [
+      {
+        id: 'plc-1',
+        name: 'وحدة التوربينات الغازية #01',
+        shortName: 'توربين غازي #01',
+        protocol: 'Siemens S7-1500 • Profinet',
+        temp: '412.5 °C',
+        press: '18.4 Bar',
+        portOpen: false,
+        lastCert: 'SHA256:9f84..e1a2',
+        pos3D: { x: -4.2, y: 0.6, z: -3.2 },
+        color: 0x10b981
+      },
+      {
+        id: 'plc-2',
+        name: 'محطة الضخ الرئيسية SCADA',
+        shortName: 'محطة الضخ SCADA',
+        protocol: 'Schneider Modicon • Modbus TCP',
+        temp: '64.2 °C',
+        press: '42.0 Bar',
+        portOpen: false,
+        lastCert: 'SHA256:3c71..b09d',
+        pos3D: { x: 4.2, y: 0.6, z: -3.2 },
+        color: 0x06b6d4
+      },
+      {
+        id: 'plc-3',
+        name: 'نظام التبريد الصناعي المركزي',
+        shortName: 'التبريد المركزي',
+        protocol: 'Allen-Bradley ControlLogix • EtherNet/IP',
+        temp: '14.8 °C',
+        press: '6.2 Bar',
+        portOpen: false,
+        lastCert: 'SHA256:7a12..44f8',
+        pos3D: { x: -4.2, y: 0.6, z: 3.2 },
+        color: 0x3b82f6
+      },
+      {
+        id: 'plc-4',
+        name: 'وحدة توزيع الطاقة الاحتياطية',
+        shortName: 'توزيع الطاقة ABB',
+        protocol: 'ABB AC500 • IEC 61850',
+        temp: '38.9 °C',
+        press: '1.0 Bar',
+        portOpen: false,
+        lastCert: 'SHA256:5e09..c82b',
+        pos3D: { x: 4.2, y: 0.6, z: 3.2 },
+        color: 0x8b5cf6
+      }
+    ];
+
+    // Zero-Trust Certificates Registry
+    let certificates = [
+      {
+        id: 'CERT-8841',
+        engineer: 'م. طارق المنصور',
+        hash: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+        targetId: 'plc-1',
+        targetName: 'وحدة التوربينات الغازية #01',
+        remainingSec: 742,
+        active: true
+      },
+      {
+        id: 'CERT-8839',
+        engineer: 'م. سارة القحطاني',
+        hash: '8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4',
+        targetId: 'plc-2',
+        targetName: 'محطة الضخ الرئيسية SCADA',
+        remainingSec: 315,
+        active: true
+      }
+    ];
+
+    // Weekly Stats
+    const weeklyData = [
+      { day: 'السبت', clean: 185, threats: 4 },
+      { day: 'الأحد', clean: 210, threats: 6 },
+      { day: 'الإثنين', clean: 195, threats: 3 },
+      { day: 'الثلاثاء', clean: 240, threats: 8 },
+      { day: 'الأربعاء', clean: 220, threats: 5 },
+      { day: 'الخميس', clean: 260, threats: 7 },
+      { day: 'اليوم', clean: 118, threats: 4 }
+    ];
+
+    // Unified Audit & Forensics Logs
+    let auditFilter = 'all';
+    const unifiedAuditLogs = [
+      {
+        time: getNowTime(),
+        domain: 'OT',
+        source: 'KIOSK-DZ-ALPHA',
+        event: 'حظر قرص USB_CONTRACTOR_X9 — اكتشاف محاولة حقن أوامر تعديل التردد (S7comm Logic Override) في DB102',
+        severity: 'danger',
+        label: 'محظور'
+      },
+      {
+        time: getNowTime(),
+        domain: 'OT',
+        source: 'SCADA-PLC-S7',
+        event: 'فحص سلامة الاتصال مع متحكم Siemens S7-1500 — العزل الهوائي مستقر',
+        severity: 'clean',
+        label: 'آمن'
+      },
+      {
+        time: getNowTime(),
+        domain: 'IT',
+        source: 'NGFW-EDGE-DZ',
+        event: 'صد موجة DDoS SYN-Flood قادمة من خارج النطاق الوطني',
+        severity: 'warn',
+        label: 'تم الصدّ'
+      },
+      {
+        time: getNowTime(),
+        domain: 'OT',
+        source: 'KIOSK-DZ-ALPHA',
+        event: 'إصدار شهادة عبور رقمية CERT-8841 لقرص صيانة دورية (USB_MAINT_04)',
+        severity: 'clean',
+        label: 'معتمد'
+      }
+    ];
+
+    // Ports Reference Data
+    const portsData = [
+      { port: '502/TCP', proto: 'Modbus TCP', env: 'OT / ICS', risk: 'غير مشفر افتراضياً؛ يجب عزله خلف جدار حماية صناعي DPI.' },
+      { port: '102/TCP', proto: 'Siemens S7comm', env: 'OT / PLC', risk: 'يستهدف متحكمات S7؛ يتطلب تقييد الوصول ومنع الكتابة غير المصرحة.' },
+      { port: '20000/TCP', proto: 'DNP3', env: 'OT / الطاقة', risk: 'بروتوكول شبكات الكهرباء والمياه؛ يتطلب مصادقة آمنة.' },
+      { port: '44818/TCP', proto: 'EtherNet/IP', env: 'OT / أتمتة', risk: 'تحديثات Firmware حساسة؛ يُمنع ربطه مباشرة بالشبكة المكتبية.' },
+      { port: '22/TCP', proto: 'SSH', env: 'IT / OT', risk: 'إدارة آمنة عن بعد؛ يجب تعطيل الدخول بكلمة المرور واعتماد المفاتيح.' },
+      { port: '3389/TCP', proto: 'RDP', env: 'IT', risk: 'هدف رئيسي لبرامج الفدية؛ يجب تفعيل MFA و VPN.' },
+      { port: '445/TCP', proto: 'SMB', env: 'IT', risk: 'ناقل شهير للبرمجيات الدودية؛ يجب إغلاقه على الحدود الخارجية.' }
+    ];
+
+    // =========================================================================
+    // 2. INITIALIZATION & TIMERS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      updateClock();
+      setInterval(updateClock, 1000);
+      setInterval(updateLiveTelemetryAndStream, 1700);
+      setInterval(updateScadaLoop, 500);
+      setInterval(tickCertificateTimers, 1000);
+
+      initThreatMapCanvas();
+      initScadaChartCanvas();
+      init3DScene();
+      animate3D();
+
+      syncGlobalCounters();
+      renderWeeklyChart();
+      renderPLCCards();
+      renderCertificatesTable();
+      renderUnifiedAuditLog();
+      renderPortsTable(portsData);
+      recalcRoi();
+      seedInitialLiveStream();
+    });
+
+    function getNowTime() {
+      return new Date().toLocaleTimeString('en-GB');
+    }
+
+    function updateClock() {
+      document.getElementById('liveClock').textContent = getNowTime();
+    }
+
+    function syncGlobalCounters() {
+      document.getElementById('hdrItBlocked').textContent = itBlockedCount.toLocaleString('en-US');
+      document.getElementById('hdrOtBlocked').textContent = otBlockedCount.toLocaleString('en-US');
+      const activeCerts = certificates.filter(c => c.active).length;
+      document.getElementById('hdrActiveCerts').textContent = activeCerts;
+      document.getElementById('topAirgapVal').textContent = airgapIntegrity.toFixed(2) + '%';
+      document.getElementById('gaugeScadaText').textContent = airgapIntegrity.toFixed(2) + '%';
+    }
+
+    function pushAuditEvent(domain, source, event, severity, label) {
+      unifiedAuditLogs.unshift({
+        time: getNowTime(),
+        domain,
+        source,
+        event,
+        severity,
+        label
+      });
+      renderUnifiedAuditLog();
+    }
+
+    // =========================================================================
+    // 3. TAB NAVIGATION & EMERGENCY LOCKDOWN
+    // =========================================================================
+    function switchMainTab(tabId) {
+      document.querySelectorAll('.main-tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.main-tab-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tabId;
+        btn.classList.toggle('bg-soc-sky', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('font-extrabold', isActive);
+        btn.classList.toggle('glow-sky', isActive);
+        btn.classList.toggle('bg-soc-panel', !isActive);
+        btn.classList.toggle('text-slate-300', !isActive);
+        btn.classList.toggle('border', !isActive);
+        btn.classList.toggle('border-soc-border', !isActive);
+      });
+
+      if (tabId === 'soc') resizeThreatMap();
+      if (tabId === 'scada') {
+        resizeScadaChart();
+        onWindowResize3D();
+      }
+      if (tabId === 'kiosk') renderCertificatesTable();
+    }
+
+    function toggleLockdown() {
+      isLockdown = !isLockdown;
+      const body = document.body;
+      const banner = document.getElementById('lockdownBanner');
+      const shieldBox = document.getElementById('brandShieldBox');
+      const defconBadge = document.getElementById('globalDefconBadge');
+      const btn = document.getElementById('btnLockdown');
+      const btnText = document.getElementById('lockdownBtnText');
+      const icon = document.getElementById('lockdownIcon');
+
+      if (isLockdown) {
+        body.classList.add('lockdown-active');
+        banner.classList.remove('hidden');
+        shieldBox.className = 'w-12 h-12 rounded-2xl bg-red-500/20 border border-red-500 flex items-center justify-center text-2xl glow-danger shrink-0 transition-all';
+        defconBadge.className = 'inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-soc-danger/20 border border-soc-danger text-soc-danger font-bold';
+        defconBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-soc-danger pulse-beacon"></span><span>حالة الدفاع: إغلاق طارئ شامل (DEFCON 1 • ALL PORTS LOCKED)</span>';
+        btn.className = 'flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-red-600 text-white font-black text-xs transition glow-danger cursor-pointer';
+        btnText.textContent = 'إلغاء الإغلاق الطارئ';
+        icon.className = 'fa-solid fa-unlock';
+        setSceneLockdownState(true);
+        pushAuditEvent('OT', 'COMMAND-CENTER', 'تفعيل الإغلاق الطارئ الشامل وعزل كافة منافذ PLC و USB', 'danger', 'إغلاق طارئ');
+      } else {
+        body.classList.remove('lockdown-active');
+        banner.classList.add('hidden');
+        shieldBox.className = 'w-12 h-12 rounded-2xl bg-gradient-to-br from-soc-sky via-blue-700 to-soc-card border border-soc-sky/60 flex items-center justify-center text-2xl glow-sky shrink-0 transition-all';
+        defconBadge.className = 'inline-flex items-center gap-2 px-3 py-0.5 rounded-full bg-soc-neon/15 border border-soc-neon/40 text-soc-neon font-bold';
+        defconBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-soc-neon pulse-beacon"></span><span>حالة الدفاع: مستقر (DEFCON 4 • AIR-GAP & IT+OT ACTIVE)</span>';
+        btn.className = 'flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-red-600/20 hover:bg-red-600/35 border border-red-500/60 text-red-400 font-extrabold text-xs transition glow-danger cursor-pointer';
+        btnText.textContent = 'إغلاق طارئ شامل';
+        icon.className = 'fa-solid fa-lock';
+        setSceneLockdownState(false);
+        pushAuditEvent('OT', 'COMMAND-CENTER', 'إلغاء الإغلاق الطارئ واستعادة التشغيل القياسي', 'clean', 'مستقر');
+      }
+
+      renderPLCCards();
+      renderCertificatesTable();
+    }
+
+    // =========================================================================
+    // 4. TAB 1: LIVE SOC RADAR & WEEKLY STATS
+    // =========================================================================
+    let mapCanvas, mapCtx;
+    let attackArcs = [];
+    const geoNodes = [
+      { name: 'الجزائر (HQ)', x: 0.49, y: 0.42, isHub: true },
+      { name: 'أوروبا الغربية', x: 0.48, y: 0.25, isHub: false },
+      { name: 'أمريكا الشمالية', x: 0.22, y: 0.30, isHub: false },
+      { name: 'شرق آسيا', x: 0.78, y: 0.34, isHub: false },
+      { name: 'أوروبا الشرقية', x: 0.58, y: 0.24, isHub: false },
+      { name: 'أمريكا الجنوبية', x: 0.31, y: 0.68, isHub: false },
+      { name: 'الشرق الأوسط', x: 0.62, y: 0.44, isHub: false }
+    ];
+
+    function initThreatMapCanvas() {
+      mapCanvas = document.getElementById('threatMapCanvas');
+      mapCtx = mapCanvas.getContext('2d');
+      resizeThreatMap();
+      window.addEventListener('resize', resizeThreatMap);
+      requestAnimationFrame(animateThreatMap);
+    }
+
+    function resizeThreatMap() {
+      if (!mapCanvas) return;
+      const rect = mapCanvas.parentElement.getBoundingClientRect();
+      mapCanvas.width = rect.width || 700;
+      mapCanvas.height = rect.height || 330;
+    }
+
+    function spawnAttackArc() {
+      const sources = geoNodes.filter(n => !n.isHub);
+      const src = sources[Math.floor(Math.random() * sources.length)];
+      const hub = geoNodes[0];
+      attackArcs.push({
+        sx: src.x, sy: src.y,
+        tx: hub.x, ty: hub.y,
+        progress: 0,
+        speed: 0.012 + Math.random() * 0.012,
+        isOt: Math.random() > 0.6
+      });
+    }
+
+    function animateThreatMap() {
+      if (!mapCtx || !mapCanvas.width) {
+        requestAnimationFrame(animateThreatMap);
+        return;
+      }
+      const w = mapCanvas.width;
+      const h = mapCanvas.height;
+      mapCtx.clearRect(0, 0, w, h);
+
+      const hubX = geoNodes[0].x * w;
+      const hubY = geoNodes[0].y * h;
+      for (let r = 45; r <= 260; r += 55) {
+        mapCtx.beginPath();
+        mapCtx.arc(hubX, hubY, r, 0, Math.PI * 2);
+        mapCtx.strokeStyle = 'rgba(14, 165, 233, 0.12)';
+        mapCtx.lineWidth = 1;
+        mapCtx.stroke();
+      }
+
+      mapCtx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+      for (let gx = 20; gx < w; gx += 24) {
+        for (let gy = 20; gy < h; gy += 24) {
+          mapCtx.fillRect(gx, gy, 1.5, 1.5);
+        }
+      }
+
+      for (let i = attackArcs.length - 1; i >= 0; i--) {
+        const arc = attackArcs[i];
+        arc.progress += arc.speed;
+
+        const x1 = arc.sx * w, y1 = arc.sy * h;
+        const x2 = arc.tx * w, y2 = arc.ty * h;
+        const cx = (x1 + x2) / 2;
+        const cy = Math.min(y1, y2) - 55;
+
+        const t = Math.min(arc.progress, 1);
+        const curX = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cx + t * t * x2;
+        const curY = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * cy + t * t * y2;
+
+        mapCtx.beginPath();
+        mapCtx.moveTo(x1, y1);
+        mapCtx.quadraticCurveTo(cx, cy, curX, curY);
+        mapCtx.strokeStyle = arc.isOt ? 'rgba(245, 158, 11, 0.65)' : 'rgba(239, 68, 68, 0.6)';
+        mapCtx.lineWidth = 1.8;
+        mapCtx.stroke();
+
+        mapCtx.beginPath();
+        mapCtx.arc(curX, curY, 3.5, 0, Math.PI * 2);
+        mapCtx.fillStyle = arc.isOt ? '#F59E0B' : '#EF4444';
+        mapCtx.fill();
+
+        if (arc.progress >= 1) {
+          mapCtx.beginPath();
+          mapCtx.arc(x2, y2, 14 * (1.3 - (arc.progress - 1)), 0, Math.PI * 2);
+          mapCtx.strokeStyle = '#10B981';
+          mapCtx.lineWidth = 2;
+          mapCtx.stroke();
+        }
+        if (arc.progress > 1.25) attackArcs.splice(i, 1);
+      }
+
+      geoNodes.forEach(node => {
+        const nx = node.x * w, ny = node.y * h;
+        mapCtx.beginPath();
+        mapCtx.arc(nx, ny, node.isHub ? 6 : 3.5, 0, Math.PI * 2);
+        mapCtx.fillStyle = node.isHub ? '#10B981' : '#0EA5E9';
+        mapCtx.fill();
+
+        mapCtx.font = 'bold 11px Cairo, sans-serif';
+        mapCtx.fillStyle = node.isHub ? '#10B981' : '#94A3B8';
+        mapCtx.fillText(node.name, nx - 22, ny - 10);
+      });
+
+      requestAnimationFrame(animateThreatMap);
+    }
+
+    const sampleThreats = [
+      { domain: 'IT', msg: 'حظر محاولة SQL Injection على بوابة الويب الخارجية', color: 'text-soc-sky' },
+      { domain: 'OT', msg: 'صد حزمة Modbus TCP غير مصرحة نحو PLC-02', color: 'text-amber-400' },
+      { domain: 'IT', msg: 'كشف وحظر مسح منافذ (Port Scan) من IP خارجي', color: 'text-soc-danger' },
+      { domain: 'OT', msg: 'تأكيد سلامة قناة الاتصال المعزولة (Data Diode OK)', color: 'text-soc-neon' },
+      { domain: 'IT', msg: 'إحباط محاولة تخمين كلمات مرور SSH Brute-Force', color: 'text-soc-sky' },
+      { domain: 'OT', msg: 'منع تنفيذ سكريبت مشبوه يستهدف بروتوكول S7comm', color: 'text-amber-400' }
+    ];
+
+    function seedInitialLiveStream() {
+      for (let i = 0; i < 4; i++) appendLiveStreamItem();
+    }
+
+    function appendLiveStreamItem() {
+      const feed = document.getElementById('liveStreamFeed');
+      if (!feed) return;
+      const item = sampleThreats[Math.floor(Math.random() * sampleThreats.length)];
+      const row = document.createElement('div');
+      row.className = 'p-2 rounded-xl bg-soc-card/80 border border-soc-border/70 flex items-center justify-between gap-2';
+      row.innerHTML = `
+        <span class="${item.color} font-bold">[${item.domain}] ${item.msg}</span>
+        <span class="text-slate-500 shrink-0">${getNowTime()}</span>
+      `;
+      feed.prepend(row);
+      if (feed.children.length > 16) feed.removeChild(feed.lastChild);
+    }
+
+    function updateLiveTelemetryAndStream() {
+      spawnAttackArc();
+      appendLiveStreamItem();
+
+      const pps = 13500 + Math.floor(Math.random() * 2800);
+      document.getElementById('livePpsCounter').textContent = pps.toLocaleString('en-US');
+
+      if (Math.random() > 0.35) itBlockedCount++;
+      else otBlockedCount++;
+      syncGlobalCounters();
+
+      const cpu = 32 + Math.floor(Math.random() * 18);
+      const net = (3.8 + Math.random() * 1.4).toFixed(1);
+      document.getElementById('gaugeCpuText').textContent = cpu + '%';
+      document.getElementById('gaugeCpuBar').style.width = cpu + '%';
+      document.getElementById('gaugeNetText').textContent = net + ' Gbps';
+      document.getElementById('gaugeNetBar').style.width = Math.min(95, Math.round(net * 14)) + '%';
+    }
+
+    function toggleDefenseLayer(layerName, isEnabled) {
+      const toggles = document.querySelectorAll('.defense-toggle');
+      let activeCount = 0;
+      toggles.forEach(t => { if (t.checked) activeCount++; });
+      document.getElementById('activeShieldCount').textContent = `${activeCount}/4 نشط`;
+
+      const riskText = document.getElementById('gaugeRiskText');
+      const riskBar = document.getElementById('gaugeRiskBar');
+      if (activeCount === 4) {
+        riskText.textContent = 'منخفض';
+        riskText.className = 'font-mono font-bold text-soc-neon';
+        riskBar.className = 'h-full bg-soc-neon transition-all duration-500';
+        riskBar.style.width = '20%';
+      } else if (activeCount >= 2) {
+        riskText.textContent = 'متوسط';
+        riskText.className = 'font-mono font-bold text-amber-400';
+        riskBar.className = 'h-full bg-amber-400 transition-all duration-500';
+        riskBar.style.width = '58%';
+      } else {
+        riskText.textContent = 'مرتفع!';
+        riskText.className = 'font-mono font-bold text-soc-danger';
+        riskBar.className = 'h-full bg-soc-danger transition-all duration-500';
+        riskBar.style.width = '90%';
+      }
+
+      pushAuditEvent(
+        layerName.includes('OT') || layerName.includes('Diode') ? 'OT' : 'IT',
+        'ACTIVE-DEFENSE',
+        `${isEnabled ? 'تفعيل' : 'تعطيل'} طبقة الحماية: ${layerName}`,
+        isEnabled ? 'clean' : 'warn',
+        isEnabled ? 'مفعّل' : 'متوقف'
+      );
+    }
+
+    function renderWeeklyChart() {
+      const chartEl = document.getElementById('weeklyChart');
+      const labelsEl = document.getElementById('weeklyLabels');
+      const maxVal = 280;
+      chartEl.innerHTML = '';
+      labelsEl.innerHTML = '';
+
+      weeklyData.forEach(item => {
+        const cleanHeight = Math.min(100, Math.round((item.clean / maxVal) * 100));
+        const threatHeight = Math.min(100, Math.max(10, Math.round((item.threats / 14) * 65)));
+
+        const barGroup = document.createElement('div');
+        barGroup.className = 'flex-1 h-full flex items-end justify-center gap-1.5 group relative';
+        barGroup.innerHTML = `
+          <div class="opacity-0 group-hover:opacity-100 transition-opacity absolute -top-8 bg-soc-bg border border-soc-border text-[10px] font-mono px-2 py-0.5 rounded shadow-lg whitespace-nowrap z-10 pointer-events-none">
+            <span class="text-soc-neon">${item.clean} سليم</span> | <span class="text-soc-danger">${item.threats} تهديد</span>
+          </div>
+          <div class="w-3 sm:w-4 bg-soc-neon/85 hover:bg-soc-neon rounded-t-md transition-all duration-500" style="height: ${cleanHeight}%"></div>
+          <div class="w-3 sm:w-4 bg-soc-danger/85 hover:bg-soc-danger rounded-t-md transition-all duration-500" style="height: ${threatHeight}%"></div>
+        `;
+        chartEl.appendChild(barGroup);
+
+        const label = document.createElement('div');
+        label.className = 'flex-1 text-center truncate';
+        label.textContent = item.day;
+        labelsEl.appendChild(label);
+      });
+    }
+
+    // =========================================================================
+    // 5. TAB 2: 3D DIGITAL TWIN & LIVE SCADA SIMULATOR
+    // =========================================================================
+    let scadaCanvas, scadaCtx;
+
+    function initScadaChartCanvas() {
+      scadaCanvas = document.getElementById('scadaChartCanvas');
+      scadaCtx = scadaCanvas.getContext('2d');
+      resizeScadaChart();
+      window.addEventListener('resize', resizeScadaChart);
+    }
+
+    function resizeScadaChart() {
+      if (!scadaCanvas) return;
+      const rect = scadaCanvas.parentElement.getBoundingClientRect();
+      scadaCanvas.width = rect.width || 450;
+      scadaCanvas.height = rect.height || 185;
+      drawScadaWaveform();
+    }
+
+    function updateScadaLoop() {
+      if (scadaUnderAttack) {
+        if (currentAttackType === 'modbus') {
+          scadaPressure = Math.min(138.5, scadaPressure + 2.4 + Math.random() * 1.5);
+          scadaTemp = Math.min(89.0, scadaTemp + 1.1);
+        } else if (currentAttackType === 'spoofing') {
+          scadaPressure = 12.0 + Math.random() * 95;
+          scadaVoltage = 290 + Math.floor(Math.random() * 140);
+        } else {
+          scadaPressure = 65 + (Math.random() - 0.5) * 4;
+        }
+      } else {
+        scadaPressure += (64.2 - scadaPressure) * 0.22 + (Math.random() - 0.5) * 0.6;
+        scadaTemp += (41.5 - scadaTemp) * 0.22 + (Math.random() - 0.5) * 0.3;
+        scadaVoltage = Math.round(380 + (Math.random() - 0.5) * 3);
+      }
+
+      document.getElementById('valPressure').textContent = scadaPressure.toFixed(1);
+      document.getElementById('valTemp').textContent = scadaTemp.toFixed(1);
+      document.getElementById('valVoltage').textContent = scadaVoltage;
+
+      telemetryHistory.push(scadaPressure);
+      if (telemetryHistory.length > 45) telemetryHistory.shift();
+      drawScadaWaveform();
+    }
+
+    function drawScadaWaveform() {
+      if (!scadaCtx || !scadaCanvas.width) return;
+      const w = scadaCanvas.width;
+      const h = scadaCanvas.height;
+      scadaCtx.clearRect(0, 0, w, h);
+
+      scadaCtx.strokeStyle = 'rgba(28, 45, 84, 0.45)';
+      scadaCtx.lineWidth = 1;
+      for (let y = 30; y < h; y += 38) {
+        scadaCtx.beginPath();
+        scadaCtx.moveTo(0, y);
+        scadaCtx.lineTo(w, y);
+        scadaCtx.stroke();
+      }
+
+      const safeY = h - ((85 / 150) * (h - 20)) - 10;
+      scadaCtx.beginPath();
+      scadaCtx.setLineDash([5, 5]);
+      scadaCtx.moveTo(0, safeY);
+      scadaCtx.lineTo(w, safeY);
+      scadaCtx.strokeStyle = 'rgba(239, 68, 68, 0.65)';
+      scadaCtx.stroke();
+      scadaCtx.setLineDash([]);
+
+      scadaCtx.beginPath();
+      telemetryHistory.forEach((val, i) => {
+        const px = (i / (telemetryHistory.length - 1)) * w;
+        const py = h - ((Math.min(150, Math.max(0, val)) / 150) * (h - 20)) - 10;
+        if (i === 0) scadaCtx.moveTo(px, py);
+        else scadaCtx.lineTo(px, py);
+      });
+      scadaCtx.strokeStyle = scadaUnderAttack ? '#EF4444' : '#10B981';
+      scadaCtx.lineWidth = 2.5;
+      scadaCtx.stroke();
+    }
+
+    function triggerScadaAttack() {
+      if (isLockdown) {
+        show3DSceneAlert('الهجوم مرفوض مسبقاً: النظام في وضع الإغلاق الطارئ الشامل!', 'red');
+        return;
+      }
+      currentAttackType = document.getElementById('attackTypeSelect').value;
+      scadaUnderAttack = true;
+      airgapIntegrity = 99.41;
+      syncGlobalCounters();
+
+      const banner = document.getElementById('scadaAlertBanner');
+      banner.classList.add('under-attack-flash', 'bg-soc-danger/10');
+      document.getElementById('scadaStatusDot').className = 'w-3 h-3 rounded-full bg-soc-danger pulse-beacon';
+      document.getElementById('scadaStatusTitle').textContent = '🚨 إنذار حرج: هجوم سيبراني نشط على شبكة التحكم الصناعي!';
+      document.getElementById('scadaStatusTitle').className = 'text-base sm:text-lg font-black text-soc-danger';
+
+      const attackNames = {
+        modbus: 'حقن أوامر Modbus TCP غير مصرحة لرفع ضغط المضخات فوق الحد الآمن!',
+        spoofing: 'تزييف قراءات الحساسات (Sensor Spoofing) لتضليل مشغلي غرفة التحكم!',
+        ransomware: 'محاولة تشفير شاشات المراقبة HMI وتعطيل الرؤية التشغيلية!'
+      };
+      document.getElementById('scadaStatusDesc').textContent = attackNames[currentAttackType];
+
+      document.getElementById('btnSimAttack').classList.add('hidden');
+      document.getElementById('btnNeutralizeAttack').classList.remove('hidden');
+
+      document.getElementById('telemetryStateTag').textContent = 'CRITICAL ANOMALY';
+      document.getElementById('telemetryStateTag').className = 'font-mono text-xs px-2.5 py-1 rounded bg-soc-danger/20 text-soc-danger font-bold';
+
+      trigger3DAttackInterception(0);
+      pushAuditEvent('OT', 'SCADA-PLANT-01', `رصد هجوم نشط: ${attackNames[currentAttackType]}`, 'danger', 'إنذار حرج');
+    }
+
+    function neutralizeScadaAttack() {
+      scadaUnderAttack = false;
+      otBlockedCount++;
+      airgapIntegrity = 99.98;
+      weeklyData[6].threats++;
+      syncGlobalCounters();
+      renderWeeklyChart();
+
+      const banner = document.getElementById('scadaAlertBanner');
+      banner.classList.remove('under-attack-flash', 'bg-soc-danger/10');
+      document.getElementById('scadaStatusDot').className = 'w-3 h-3 rounded-full bg-soc-neon pulse-beacon';
+      document.getElementById('scadaStatusTitle').textContent = '✅ تم صد الهجوم وعزل المصدر عبر بروتوكول حارس (Haris ICS)';
+      document.getElementById('scadaStatusTitle').className = 'text-base sm:text-lg font-black text-soc-neon';
+      document.getElementById('scadaStatusDesc').textContent =
+        'تم إسقاط حزم Modbus الخبيثة، تفعيل العزل التلقائي، وإعادة المتحكم Siemens S7-1500 إلى الوضع الآمن.';
+
+      document.getElementById('btnNeutralizeAttack').classList.add('hidden');
+      document.getElementById('btnSimAttack').classList.remove('hidden');
+
+      document.getElementById('telemetryStateTag').textContent = 'PROTECTED';
+      document.getElementById('telemetryStateTag').className = 'font-mono text-xs px-2.5 py-1 rounded bg-soc-neon/15 text-soc-neon font-bold';
+
+      show3DSceneAlert('تم صد الهجوم الصناعي وإعادة استقرار كافة الوحدات!', 'emerald');
+      pushAuditEvent('OT', 'HARIS-ICS-SHIELD', 'احتواء الهجوم وإعادة استقرار منشأة SCADA بنجاح', 'clean', 'تم الاحتواء');
+    }
+
+    function stabilizeValvesManually() {
+      scadaPressure = 64.0;
+      scadaTemp = 41.2;
+      show3DSceneAlert('تمت موازنة الصمامات والضغط التشغيلي يدوياً عبر بوابة حارس الآمنة.', 'emerald');
+      pushAuditEvent('OT', 'OPERATOR-HMI', 'تنفيذ موازنة يدوية لصمامات الأمان والضغط', 'clean', 'منفّذ');
+    }
+
+    function renderPLCCards() {
+      const container = document.getElementById('plcCardsList');
+      container.innerHTML = '';
+
+      plcUnits.forEach(plc => {
+        const hasActiveCert = certificates.some(c => c.active && c.targetId === plc.id);
+        plc.portOpen = hasActiveCert && !isLockdown;
+
+        let badge = '';
+        if (isLockdown) {
+          badge = `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-red-500/20 text-red-400 border border-red-500/40">LOCKED</span>`;
+        } else if (plc.portOpen) {
+          badge = `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 animate-pulse">PORT OPEN</span>`;
+        } else {
+          badge = `<span class="px-2 py-0.5 rounded text-[10px] font-mono bg-soc-bg text-slate-400 border border-soc-border">AIR-GAPPED</span>`;
+        }
+
+        const card = document.createElement('div');
+        card.onclick = () => inspectPLC(plc.id);
+        card.className = 'p-2.5 rounded-xl bg-soc-card hover:bg-slate-800/90 border border-soc-border hover:border-soc-cyan/50 transition cursor-pointer flex items-center justify-between gap-2';
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="w-2 h-2 rounded-full ${isLockdown ? 'bg-red-500' : (plc.portOpen ? 'bg-emerald-400 animate-ping' : 'bg-cyan-400')}"></span>
+            <div>
+              <div class="text-xs font-bold text-white">${plc.name}</div>
+              <div dir="ltr" class="text-[10px] font-mono text-slate-400 text-right">${plc.protocol}</div>
+            </div>
+          </div>
+          ${badge}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    function inspectPLC(plcId) {
+      const plc = plcUnits.find(p => p.id === plcId);
+      if (!plc) return;
+      const drawer = document.getElementById('plcInspectorDrawer');
+      drawer.classList.remove('hidden');
+      document.getElementById('inspName').textContent = plc.name;
+      document.getElementById('inspProto').textContent = plc.protocol;
+      document.getElementById('inspTemp').textContent = plc.temp;
+      document.getElementById('inspPress').textContent = plc.press;
+      document.getElementById('inspCert').textContent = plc.lastCert;
+
+      const portEl = document.getElementById('inspPort');
+      const badgeEl = document.getElementById('inspBadge');
+      if (isLockdown) {
+        portEl.textContent = 'مغلق طارئ (LOCKED)';
+        portEl.className = 'font-bold text-red-400 text-[11px]';
+        badgeEl.textContent = 'EMERGENCY LOCK';
+        badgeEl.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-red-500/20 text-red-400 border border-red-500/40';
+      } else if (plc.portOpen) {
+        portEl.textContent = 'مفتوح بشهادة مؤقتة';
+        portEl.className = 'font-bold text-emerald-400 text-[11px]';
+        badgeEl.textContent = 'AUTHORIZED WINDOW';
+        badgeEl.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/40';
+      } else {
+        portEl.textContent = 'مغلق فيزيائياً (Air-Gap)';
+        portEl.className = 'font-bold text-amber-400 text-[11px]';
+        badgeEl.textContent = 'ISOLATED & SAFE';
+        badgeEl.className = 'text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-400 border border-cyan-500/40';
+      }
+    }
+
+    function closeInspector() {
+      document.getElementById('plcInspectorDrawer').classList.add('hidden');
+    }
+
+    function show3DSceneAlert(msg, type = 'red') {
+      const box = document.getElementById('scene3dAlert');
+      const txt = document.getElementById('scene3dAlertText');
+      txt.textContent = msg;
+      box.classList.remove('hidden');
+      if (type === 'emerald') {
+        box.className = 'absolute top-3 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-emerald-950/95 border border-emerald-500 text-emerald-200 text-xs font-bold flex items-center gap-2 shadow-2xl whitespace-nowrap';
+      } else {
+        box.className = 'absolute top-3 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-xl bg-red-950/95 border border-red-500 text-red-200 text-xs font-bold flex items-center gap-2 shadow-2xl whitespace-nowrap';
+      }
+      setTimeout(() => box.classList.add('hidden'), 4200);
+    }
+
+    // Three.js Scene Setup
+    let scene, camera, renderer, kioskGroup, shieldMesh, shockwaveMesh;
+    let plcMeshes = [];
+    let dataPackets = [];
+    let attackPacket = null;
+    let label3DElements = [];
+    let isDragging3D = false;
+    let prevMouse3D = { x: 0, y: 0 };
+    let cameraAngle = { theta: 0.45, phi: 0.85, radius: 11.5 };
+
+    function init3DScene() {
+      const container = document.getElementById('canvas3d-container');
+      const width = container.clientWidth || 700;
+      const height = container.clientHeight || 390;
+
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x040812, 0.045);
+
+      camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+      updateCameraPosition();
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.insertBefore(renderer.domElement, container.firstChild);
+
+      scene.add(new THREE.AmbientLight(0x94a3b8, 0.9));
+      const pointLight = new THREE.PointLight(0x10b981, 2.2, 25);
+      pointLight.position.set(0, 4, 0);
+      scene.add(pointLight);
+
+      const dirLight = new THREE.DirectionalLight(0x38bdf8, 1.2);
+      dirLight.position.set(6, 10, 6);
+      scene.add(dirLight);
+
+      scene.add(new THREE.GridHelper(22, 22, 0x1e293b, 0x0f172a));
+
+      // Central SecuPlug Kiosk & Shield Dome
+      kioskGroup = new THREE.Group();
+      const baseMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.1, 1.35, 0.4, 32),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.2 })
+      );
+      baseMesh.position.y = 0.2;
+      kioskGroup.add(baseMesh);
+
+      const coreMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 1.7, 0.9),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.7, roughness: 0.2 })
+      );
+      coreMesh.position.y = 1.15;
+      kioskGroup.add(coreMesh);
+
+      const screenMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.65, 0.45),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
+      );
+      screenMesh.position.set(0, 1.45, 0.46);
+      kioskGroup.add(screenMesh);
+
+      shieldMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(1.85, 32, 24),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, wireframe: true, transparent: true, opacity: 0.22 })
+      );
+      shieldMesh.position.y = 1.1;
+      kioskGroup.add(shieldMesh);
+
+      shockwaveMesh = new THREE.Mesh(
+        new THREE.RingGeometry(0.3, 0.55, 32),
+        new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0 })
+      );
+      shockwaveMesh.rotation.x = -Math.PI / 2;
+      shockwaveMesh.position.y = 1.1;
+      kioskGroup.add(shockwaveMesh);
+
+      scene.add(kioskGroup);
+      createFloating3DLabel('SecuPlug Kiosk (درع العزل)', new THREE.Vector3(0, 2.7, 0), 'kiosk');
+
+      // 4 Industrial Units
+      plcUnits.forEach((plc, idx) => {
+        const unitGroup = new THREE.Group();
+        unitGroup.position.set(plc.pos3D.x, 0, plc.pos3D.z);
+
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          metalness: 0.65,
+          roughness: 0.25,
+          emissive: plc.color,
+          emissiveIntensity: 0.18
+        });
+
+        let mainMesh;
+        if (idx === 0) {
+          mainMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.75, 1.9, 20), mat);
+          mainMesh.rotation.z = Math.PI / 2;
+          mainMesh.position.y = 0.85;
+        } else if (idx === 1) {
+          mainMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.6, 20), mat);
+          mainMesh.position.set(-0.35, 0.8, 0);
+          const tank2 = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.6, 20), mat);
+          tank2.position.set(0.45, 0.8, 0);
+          unitGroup.add(tank2);
+        } else if (idx === 2) {
+          mainMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.3, 1.4), mat);
+          mainMesh.position.y = 0.65;
+        } else {
+          mainMesh = new THREE.Mesh(new THREE.BoxGeometry(1.5, 1.1, 1.0), mat);
+          mainMesh.position.y = 0.55;
+        }
+
+        mainMesh.userData = { plcId: plc.id };
+        unitGroup.add(mainMesh);
+        plcMeshes.push(mainMesh);
+
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(1.05, 1.2, 32),
+          new THREE.MeshBasicMaterial({ color: plc.color, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.03;
+        unitGroup.add(ring);
+
+        scene.add(unitGroup);
+
+        const lineGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 0.8, 0),
+          new THREE.Vector3(plc.pos3D.x, 0.8, plc.pos3D.z)
+        ]);
+        scene.add(new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0x334155, transparent: true, opacity: 0.7 })));
+
+        const pkt = new THREE.Mesh(
+          new THREE.SphereGeometry(0.11, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0x10b981 })
+        );
+        scene.add(pkt);
+        dataPackets.push({
+          mesh: pkt,
+          target: new THREE.Vector3(plc.pos3D.x, 0.8, plc.pos3D.z),
+          progress: Math.random(),
+          speed: 0.004 + Math.random() * 0.002
+        });
+
+        createFloating3DLabel(plc.shortName, new THREE.Vector3(plc.pos3D.x, 2.05, plc.pos3D.z), plc.id);
+      });
+
+      const dom = renderer.domElement;
+      dom.addEventListener('mousedown', e => { isDragging3D = true; prevMouse3D = { x: e.clientX, y: e.clientY }; });
+      window.addEventListener('mouseup', () => { isDragging3D = false; });
+      window.addEventListener('mousemove', e => {
+        if (!isDragging3D) return;
+        cameraAngle.theta -= (e.clientX - prevMouse3D.x) * 0.007;
+        cameraAngle.phi = Math.max(0.35, Math.min(1.35, cameraAngle.phi - (e.clientY - prevMouse3D.y) * 0.007));
+        prevMouse3D = { x: e.clientX, y: e.clientY };
+        updateCameraPosition();
+      });
+
+      dom.addEventListener('wheel', e => {
+        e.preventDefault();
+        cameraAngle.radius = Math.max(6.5, Math.min(17, cameraAngle.radius + e.deltaY * 0.006));
+        updateCameraPosition();
+      }, { passive: false });
+
+      const raycaster = new THREE.Raycaster();
+      const mouse = new THREE.Vector2();
+      dom.addEventListener('click', e => {
+        const rect = dom.getBoundingClientRect();
+        mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const intersects = raycaster.intersectObjects(plcMeshes);
+        if (intersects.length > 0 && intersects[0].object.userData.plcId) {
+          inspectPLC(intersects[0].object.userData.plcId);
+        }
+      });
+
+      window.addEventListener('resize', onWindowResize3D);
+    }
+
+    function createFloating3DLabel(text, pos3D, id) {
+      const overlay = document.getElementById('labels3dOverlay');
+      const el = document.createElement('button');
+      el.className = 'floating-3d-label px-2.5 py-1 rounded-lg bg-slate-900/90 border border-slate-700/80 hover:border-cyan-400 text-[11px] font-bold text-slate-200 shadow-lg whitespace-nowrap cursor-pointer';
+      el.textContent = text;
+      if (id !== 'kiosk') {
+        el.onclick = () => inspectPLC(id);
+      } else {
+        el.className = 'floating-3d-label px-3 py-1 rounded-lg bg-emerald-950/90 border border-emerald-500/60 text-[11px] font-extrabold text-emerald-300 shadow-lg whitespace-nowrap';
+      }
+      overlay.appendChild(el);
+      label3DElements.push({ el, pos3D });
+    }
+
+    function updateCameraPosition() {
+      if (!camera) return;
+      camera.position.x = cameraAngle.radius * Math.sin(cameraAngle.phi) * Math.sin(cameraAngle.theta);
+      camera.position.y = cameraAngle.radius * Math.cos(cameraAngle.phi);
+      camera.position.z = cameraAngle.radius * Math.sin(cameraAngle.phi) * Math.cos(cameraAngle.theta);
+      camera.lookAt(0, 0.8, 0);
+    }
+
+    function resetCamera3D() {
+      cameraAngle = { theta: 0.45, phi: 0.85, radius: 11.5 };
+      updateCameraPosition();
+    }
+
+    function onWindowResize3D() {
+      const container = document.getElementById('canvas3d-container');
+      if (!container || !renderer) return;
+      const w = container.clientWidth || 700;
+      const h = container.clientHeight || 390;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function setSceneLockdownState(locked) {
+      if (!shieldMesh) return;
+      shieldMesh.material.color.setHex(locked ? 0xef4444 : 0x10b981);
+      shieldMesh.material.opacity = locked ? 0.42 : 0.22;
+      dataPackets.forEach(p => p.mesh.material.color.setHex(locked ? 0xef4444 : 0x10b981));
+    }
+
+    function trigger3DAttackInterception(targetPlcIndex) {
+      const target = plcUnits[targetPlcIndex];
+      show3DSceneAlert(`تحذير: اعتراض حزمة خبيثة موجهة نحو (${target.shortName}) وتدميرها عند الدرع!`, 'red');
+
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(0.24, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0xef4444 })
+      );
+      const startPos = new THREE.Vector3(0, 1.1, 4.5);
+      mesh.position.copy(startPos);
+      scene.add(mesh);
+
+      attackPacket = {
+        mesh,
+        start: startPos,
+        shieldPoint: new THREE.Vector3(0, 1.1, 1.7),
+        progress: 0,
+        intercepted: false,
+        shockProgress: 0
+      };
+    }
+
+    function trigger3DAuthorizedTransfer(targetPlcIndex) {
+      const target = plcUnits[targetPlcIndex];
+      show3DSceneAlert(`حزمة تحديث موثوقة اجتازت التعقيم متجهة إلى (${target.shortName})`, 'emerald');
+      dataPackets[targetPlcIndex].mesh.scale.set(2.2, 2.2, 2.2);
+      dataPackets[targetPlcIndex].mesh.material.color.setHex(0x06b6d4);
+      setTimeout(() => {
+        dataPackets[targetPlcIndex].mesh.scale.set(1, 1, 1);
+        dataPackets[targetPlcIndex].mesh.material.color.setHex(isLockdown ? 0xef4444 : 0x10b981);
+      }, 3500);
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      if (!renderer || !scene || !camera) return;
+
+      if (shieldMesh) shieldMesh.rotation.y += isLockdown ? 0.02 : 0.006;
+
+      if (!isLockdown) {
+        dataPackets.forEach(p => {
+          p.progress += p.speed;
+          if (p.progress > 1) p.progress = 0;
+          p.mesh.position.lerpVectors(new THREE.Vector3(0, 0.8, 0), p.target, p.progress);
+        });
+      }
+
+      if (attackPacket) {
+        if (!attackPacket.intercepted) {
+          attackPacket.progress += 0.035;
+          attackPacket.mesh.position.lerpVectors(attackPacket.start, attackPacket.shieldPoint, attackPacket.progress);
+          if (attackPacket.progress >= 1) {
+            attackPacket.intercepted = true;
+            scene.remove(attackPacket.mesh);
+            shieldMesh.material.color.setHex(0xef4444);
+            shieldMesh.material.opacity = 0.65;
+            shockwaveMesh.material.opacity = 0.95;
+            shockwaveMesh.scale.set(1, 1, 1);
+          }
+        } else {
+          attackPacket.shockProgress += 0.04;
+          const s = 1 + attackPacket.shockProgress * 6;
+          shockwaveMesh.scale.set(s, s, 1);
+          shockwaveMesh.material.opacity = Math.max(0, 0.95 - attackPacket.shockProgress);
+          if (attackPacket.shockProgress >= 1) {
+            shieldMesh.material.color.setHex(isLockdown ? 0xef4444 : 0x10b981);
+            shieldMesh.material.opacity = isLockdown ? 0.42 : 0.22;
+            attackPacket = null;
+          }
+        }
+      }
+
+      const container = document.getElementById('canvas3d-container');
+      if (container && label3DElements.length > 0) {
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        label3DElements.forEach(item => {
+          const projected = item.pos3D.clone().project(camera);
+          const x = (projected.x * 0.5 + 0.5) * w;
+          const y = (-(projected.y * 0.5) + 0.5) * h;
+          if (projected.z < 1 && x > 0 && x < w && y > 0 && y < h) {
+            item.el.style.display = 'block';
+            item.el.style.left = `${x}px`;
+            item.el.style.top = `${y}px`;
+          } else {
+            item.el.style.display = 'none';
+          }
+        });
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 6. TAB 3: UNIFIED USB KIOSK & ZERO-TRUST CERTIFICATES
+    // =========================================================================
+    function selectUsbScenario(type) {
+      selectedUsbScenario = type;
+      customKioskFile = null;
+      document.getElementById('kioskFileText').innerHTML =
+        '<i class="fa-solid fa-file-arrow-up text-soc-sky ml-1.5"></i> أو اختر ملفاً حقيقياً من حاسوبك لفحصه محلياً وحساب بصمته SHA-256';
+
+      document.querySelectorAll('.usb-scen-btn').forEach(btn => {
+        btn.classList.remove('border-2', 'border-soc-sky', 'border-soc-warning', 'border-soc-danger');
+        btn.classList.add('border', 'border-soc-border');
+      });
+
+      const activeBtn = document.getElementById('usb-scen-' + type);
+      activeBtn.classList.remove('border', 'border-soc-border');
+      activeBtn.classList.add('border-2');
+      if (type === 'clean') activeBtn.classList.add('border-soc-sky');
+      if (type === 'quarantine') activeBtn.classList.add('border-soc-warning');
+      if (type === 'malware') activeBtn.classList.add('border-soc-danger');
+
+      document.getElementById('kioskResultCard').classList.add('hidden');
+    }
+
+    function handleKioskLocalFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      customKioskFile = file;
+
+      document.querySelectorAll('.usb-scen-btn').forEach(btn => {
+        btn.classList.remove('border-2', 'border-soc-sky', 'border-soc-warning', 'border-soc-danger');
+        btn.classList.add('border', 'border-soc-border');
+      });
+
+      document.getElementById('kioskFileText').innerHTML =
+        `<i class="fa-solid fa-file-shield text-soc-neon ml-1.5"></i> الملف المحدد: <span class="font-mono text-white">${file.name}</span> (${(file.size / 1024).toFixed(1)} KB)`;
+
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (['exe', 'bat', 'ps1', 'vbs', 'bin', 'scr'].includes(ext)) selectedUsbScenario = 'malware';
+      else if (['dll', 'zip', 'rar', 'iso', 'sh', 'sys'].includes(ext)) selectedUsbScenario = 'quarantine';
+      else selectedUsbScenario = 'clean';
+
+      document.getElementById('kioskResultCard').classList.add('hidden');
+    }
+
+    async function computeSha256Hex(input) {
+      const data = typeof input === 'string' ? new TextEncoder().encode(input) : input;
+      const buf = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function executeUsbScan() {
+      if (isLockdown) {
+        const card = document.getElementById('kioskResultCard');
+        card.className = 'rounded-2xl p-5 border border-soc-danger bg-soc-danger/10 text-xs text-red-300 font-bold';
+        card.classList.remove('hidden');
+        card.textContent = '⚠️ النظام في وضع الإغلاق الطارئ الشامل! يرجى إلغاء الإغلاق أولاً لفحص أقراص USB.';
+        return;
+      }
+      if (isUsbScanning) return;
+      isUsbScanning = true;
+
+      const btn = document.getElementById('btnKioskScan');
+      const wrap = document.getElementById('kioskProgressWrap');
+      const bar = document.getElementById('kioskProgressBar');
+      const stage = document.getElementById('kioskStageText');
+      const pct = document.getElementById('kioskPctText');
+      const resultCard = document.getElementById('kioskResultCard');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+      resultCard.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      bar.style.width = '0%';
+      pct.textContent = '0%';
+
+      for (let i = 1; i <= 4; i++) {
+        const ks = document.getElementById('kstage-' + i);
+        ks.className = 'p-2 rounded-lg bg-soc-card border border-soc-border text-slate-400 text-center';
+      }
+
+      const steps = [
+        { s: 1, p: 25, t: '1/4 عزل المنفذ الفيزيائي وتفعيل الصمام الضوئي...' },
+        { s: 2, p: 50, t: '2/4 فحص التواقيع والبرمجيات الخبيثة وحساب SHA-256...' },
+        { s: 3, p: 75, t: '3/4 التحليل العميق لبروتوكولات Modbus TCP و Siemens S7...' },
+        { s: 4, p: 100, t: '4/4 التحقق من الهوية الرقمية وتوليد القرار الأمني...' }
+      ];
+
+      let idx = 0;
+      const timer = setInterval(async () => {
+        if (idx < steps.length) {
+          const cur = steps[idx];
+          bar.style.width = cur.p + '%';
+          pct.textContent = cur.p + '%';
+          stage.textContent = cur.t;
+          document.getElementById('kstage-' + cur.s).className =
+            'p-2 rounded-lg bg-soc-sky/20 border border-soc-sky text-soc-sky font-bold text-center';
+          idx++;
+        } else {
+          clearInterval(timer);
+          await renderUsbScanResult();
+          isUsbScanning = false;
+          btn.disabled = false;
+          btn.classList.remove('opacity-60', 'cursor-not-allowed');
+        }
+      }, 480);
+    }
+
+    async function renderUsbScanResult() {
+      const card = document.getElementById('kioskResultCard');
+      card.className = 'rounded-2xl p-5 border space-y-3 tab-fade';
+      card.classList.remove('hidden');
+
+      if (selectedUsbScenario === 'clean') {
+        const fname = customKioskFile ? customKioskFile.name : 'Siemens_S7_Firmware_v4.2.bin';
+        const certId = 'CERT-' + Math.floor(8842 + Math.random() * 110);
+        const digest = customKioskFile
+          ? await computeSha256Hex(await customKioskFile.arrayBuffer())
+          : await computeSha256Hex(fname + certId + Date.now());
+
+        certificates.unshift({
+          id: certId,
+          engineer: 'م. طارق المنصور',
+          hash: digest,
+          targetId: 'plc-1',
+          targetName: 'وحدة التوربينات الغازية #01',
+          remainingSec: 900,
+          active: true
+        });
+
+        plcUnits[0].lastCert = 'SHA256:' + digest.substring(0, 4) + '..' + digest.substring(60);
+        weeklyData[6].clean++;
+        renderWeeklyChart();
+        renderPLCCards();
+        renderCertificatesTable();
+        syncGlobalCounters();
+        trigger3DAuthorizedTransfer(0);
+
+        card.classList.add('border-soc-neon', 'bg-soc-neon/10', 'glow-neon');
+        card.innerHTML = `
+          <div class="text-base font-black text-soc-neon flex items-center gap-2">
+            <i class="fa-solid fa-circle-check text-xl"></i>
+            <span>القرص سليم ومعتمد للعبور نحو الشبكة الصناعية</span>
+          </div>
+          <p class="text-xs text-slate-200">تم إصدار شهادة عبور مشفرة وفتح منفذ <strong>وحدة التوربينات الغازية #01</strong> مؤقتاً لمدة 15 دقيقة:</p>
+          <div class="p-3 rounded-xl bg-soc-bg border border-dashed border-soc-neon/60 space-y-1">
+            <div class="text-xs font-bold text-white">معرّف الشهادة الرقمية: <span class="font-mono text-soc-neon select-all">${certId}</span></div>
+            <div dir="ltr" class="font-mono text-[10px] text-slate-400 break-all text-left">SHA-256: ${digest}</div>
+          </div>
+        `;
+        pushAuditEvent('OT', 'KIOSK-DZ-ALPHA', `اعتماد ملف (${fname}) وإصدار شهادة ${certId}`, 'clean', 'معتمد');
+      } else if (selectedUsbScenario === 'quarantine') {
+        otBlockedCount++;
+        weeklyData[6].threats++;
+        syncGlobalCounters();
+        renderWeeklyChart();
+        trigger3DAttackInterception(1);
+
+        const fname = customKioskFile ? customKioskFile.name : 'maintenance_script_unsigned.sh';
+        card.classList.add('border-soc-warning', 'bg-soc-warning/10', 'glow-warn');
+        card.innerHTML = `
+          <div class="text-base font-black text-soc-warning flex items-center gap-2">
+            <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+            <span>تنبيه: تم عزل ملف غير موقّع في الحجر الصحي (Quarantine)</span>
+          </div>
+          <p class="text-xs text-slate-200">الملف (<strong class="font-mono">${fname}</strong>) يفتقر لشهادة المصادقة الرقمية للمهندس المناوب وتم منعه بموجب سياسة Zero-Trust.</p>
+        `;
+        pushAuditEvent('OT', 'KIOSK-DZ-ALPHA', `عزل ملف غير موقّع (${fname}) في الحجر الصحي`, 'warn', 'حجر صحي');
+      } else {
+        otBlockedCount++;
+        weeklyData[6].threats++;
+        syncGlobalCounters();
+        renderWeeklyChart();
+        trigger3DAttackInterception(0);
+
+        const fname = customKioskFile ? customKioskFile.name : 'payload_modbus_override.dll';
+        card.classList.add('border-soc-danger', 'bg-soc-danger/10', 'glow-danger');
+        card.innerHTML = `
+          <div class="text-base font-black text-soc-danger flex items-center gap-2">
+            <i class="fa-solid fa-skull-crossbones text-xl"></i>
+            <span>خطر حرج: تم حظر القرص وإحباط هجوم Stuxnet / Modbus!</span>
+          </div>
+          <p class="text-xs text-slate-200">اكتشف المحرك السلوكي محاولة حقن أوامر تخريبية تستهدف <strong>Siemens S7 / Modbus TCP</strong> داخل (<strong class="font-mono">${fname}</strong>).</p>
+        `;
+        pushAuditEvent('OT', 'KIOSK-DZ-ALPHA', `حظر تهديد صناعي حرج (${fname}) مستهدف لـ PLC`, 'danger', 'محظور');
+      }
+    }
+
+    function verifyIssuedToken() {
+      const val = document.getElementById('tokenVerifyInput').value.trim().toUpperCase();
+      const fb = document.getElementById('tokenVerifyFeedback');
+      if (!val) {
+        fb.innerHTML = '<span class="text-amber-400">يرجى إدخال رمز الشهادة أولاً.</span>';
+        return;
+      }
+      const found = certificates.find(c => c.id.toUpperCase() === val);
+      if (found && found.active && !isLockdown) {
+        const mins = Math.floor(found.remainingSec / 60);
+        fb.innerHTML = `<span class="text-soc-neon font-bold">✅ الشهادة (${found.id}) صالحة ومعتمدة لـ (${found.targetName}) — متبقي ${mins} دقيقة.</span>`;
+      } else if (found && !found.active) {
+        fb.innerHTML = `<span class="text-soc-danger font-bold">❌ الشهادة (${found.id}) ملغاة أو منتهية الصلاحية — المنفذ مغلق!</span>`;
+      } else {
+        fb.innerHTML = `<span class="text-soc-danger font-bold">❌ رمز شهادة غير موجود أو مرفوض — يُمنع إدخال القرص!</span>`;
+      }
+    }
+
+    function renderCertificatesTable() {
+      const tbody = document.getElementById('certsTableBody');
+      tbody.innerHTML = '';
+
+      certificates.forEach(cert => {
+        const mins = Math.floor(cert.remainingSec / 60).toString().padStart(2, '0');
+        const secs = (cert.remainingSec % 60).toString().padStart(2, '0');
+        const shortHash = cert.hash.substring(0, 14) + '...' + cert.hash.substring(cert.hash.length - 6);
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-soc-card/40 transition';
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-mono font-bold text-soc-cyan" dir="ltr">${cert.id}</td>
+          <td class="py-3 px-4 font-semibold text-white">${cert.engineer}</td>
+          <td class="py-3 px-4 font-mono text-xs text-slate-400" dir="ltr" title="${cert.hash}">${shortHash}</td>
+          <td class="py-3 px-4 text-slate-200 font-semibold">${cert.targetName}</td>
+          <td class="py-3 px-4 font-mono font-bold ${cert.active ? 'text-amber-400' : 'text-slate-600'}" dir="ltr">
+            ${cert.active ? `${mins}:${secs}` : '00:00'}
+          </td>
+          <td class="py-3 px-4">
+            ${cert.active && !isLockdown
+              ? '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-soc-neon/15 text-soc-neon border border-soc-neon/30">نشطة ومفعلّة</span>'
+              : '<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-soc-danger/15 text-soc-danger border border-soc-danger/30">ملغاة / مغلقة</span>'
+            }
+          </td>
+          <td class="py-3 px-4 text-center">
+            ${cert.active
+              ? `<button onclick="revokeCertificate('${cert.id}')" class="px-3 py-1 rounded-lg bg-soc-danger/15 hover:bg-soc-danger/30 border border-soc-danger/40 text-soc-danger text-xs font-bold transition cursor-pointer">إلغاء فوري</button>`
+              : '<span class="text-xs text-slate-600 font-mono">REVOKED</span>'
+            }
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function tickCertificateTimers() {
+      let changed = false;
+      certificates.forEach(cert => {
+        if (cert.active && cert.remainingSec > 0) {
+          cert.remainingSec--;
+          changed = true;
+          if (cert.remainingSec === 0) {
+            cert.active = false;
+            renderPLCCards();
+            syncGlobalCounters();
+          }
+        }
+      });
+      if (changed && !document.getElementById('tab-kiosk').classList.contains('hidden')) {
+        renderCertificatesTable();
+      }
+    }
+
+    function revokeCertificate(certId) {
+      const cert = certificates.find(c => c.id === certId);
+      if (!cert) return;
+      cert.active = false;
+      cert.remainingSec = 0;
+      renderCertificatesTable();
+      renderPLCCards();
+      syncGlobalCounters();
+      pushAuditEvent('OT', 'ZERO-TRUST-CA', `إلغاء الشهادة ${certId} وإغلاق منفذ ${cert.targetName} فوراً`, 'warn', 'ملغاة');
+    }
+
+    // =========================================================================
+    // 7. TAB 4: CYBERSECURITY TOOLKIT
+    // =========================================================================
+    function analyzePasswordLive() {
+      const pwd = document.getElementById('pwdInput').value;
+      const bar = document.getElementById('pwdStrengthBar');
+      const label = document.getElementById('pwdStrengthLabel');
+      const bitsEl = document.getElementById('pwdEntropyBits');
+      const crackEl = document.getElementById('pwdCrackTime');
+      const icsEl = document.getElementById('pwdIcsCompliance');
+
+      if (!pwd) {
+        bar.style.width = '0%';
+        label.textContent = 'في انتظار الإدخال...';
+        bitsEl.textContent = '0 Bits';
+        crackEl.textContent = '—';
+        icsEl.textContent = '—';
+        return;
+      }
+
+      let pool = 0;
+      if (/[a-z]/.test(pwd)) pool += 26;
+      if (/[A-Z]/.test(pwd)) pool += 26;
+      if (/[0-9]/.test(pwd)) pool += 10;
+      if (/[^a-zA-Z0-9]/.test(pwd)) pool += 32;
+
+      const entropy = Math.round(pwd.length * Math.log2(pool || 1));
+      bitsEl.textContent = `${entropy} Bits`;
+
+      if (entropy < 40) {
+        bar.style.width = '25%';
+        bar.className = 'h-full bg-soc-danger transition-all duration-300';
+        label.textContent = 'ضعيفة جداً (سهلة الكسر)';
+        label.className = 'text-soc-danger';
+        crackEl.textContent = 'أقل من ثوانٍ / دقائق';
+        icsEl.textContent = 'مرفوضة لأنظمة ICS';
+        icsEl.className = 'font-bold text-soc-danger mt-0.5';
+      } else if (entropy < 65) {
+        bar.style.width = '58%';
+        bar.className = 'h-full bg-amber-400 transition-all duration-300';
+        label.textContent = 'متوسطة (تحتاج رموزاً وطولاً أكبر)';
+        label.className = 'text-amber-400';
+        crackEl.textContent = 'بضعة أشهر';
+        icsEl.textContent = 'مقبولة للاستخدام العادي فقط';
+        icsEl.className = 'font-bold text-amber-400 mt-0.5';
+      } else if (entropy < 85) {
+        bar.style.width = '82%';
+        bar.className = 'h-full bg-soc-sky transition-all duration-300';
+        label.textContent = 'قوية (ممتازة)';
+        label.className = 'text-soc-sky';
+        crackEl.textContent = 'مئات السنين';
+        icsEl.textContent = 'معتمدة لمهندسي الصيانة';
+        icsEl.className = 'font-bold text-soc-sky mt-0.5';
+      } else {
+        bar.style.width = '100%';
+        bar.className = 'h-full bg-soc-neon transition-all duration-300';
+        label.textContent = 'فائقة القوة (مستوى سيادي)';
+        label.className = 'text-soc-neon';
+        crackEl.textContent = 'ملايين السنين';
+        icsEl.textContent = 'معتمدة لغرف التحكم الحرجة';
+        icsEl.className = 'font-bold text-soc-neon mt-0.5';
+      }
+    }
+
+    async function generateLiveSha256() {
+      const txt = document.getElementById('hashInputText').value;
+      document.getElementById('hashOutputDigest').textContent = await computeSha256Hex(txt);
+    }
+
+    function copySha256Hash() {
+      const text = document.getElementById('hashOutputDigest').textContent.trim();
+      navigator.clipboard?.writeText(text);
+      const btn = document.getElementById('copyHashBtn');
+      btn.textContent = 'تم النسخ ✓';
+      setTimeout(() => { btn.textContent = 'نسخ البصمة'; }, 1800);
+    }
+
+    function scanUrlHeuristics() {
+      const url = document.getElementById('urlScanInput').value.trim();
+      const box = document.getElementById('urlScanResult');
+      if (!url) {
+        box.innerHTML = '<span class="text-amber-400">يرجى إدخال رابط لفحصه.</span>';
+        return;
+      }
+
+      const risks = [];
+      if (url.startsWith('http://')) risks.push('يستخدم بروتوكول HTTP غير المشفر');
+      if (/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/.test(url)) risks.push('يحتوي على عنوان IP مباشر بدلاً من اسم نطاق موثوق');
+      if (/(login|verify|update|free|gift|auth|bank|sonatrach|algerie)/i.test(url) && !url.endsWith('.dz')) {
+        risks.push('يحتوي على كلمات هندسة اجتماعية شائعة في هجمات التصيد');
+      }
+      if (/\.(xyz|top|tk|ml|ru|zip|exe)$/i.test(url)) risks.push('امتداد نطاق أو ملف عالي الخطورة');
+
+      if (risks.length === 0) {
+        box.className = 'p-4 rounded-2xl bg-soc-neon/10 border border-soc-neon/40 text-xs text-slate-200';
+        box.innerHTML = '<strong class="text-soc-neon">✅ مؤشرات الرابط سليمة ظاهرياً:</strong> لم يتم رصد أنماط تصيد واضحة في بنية الرابط.';
+      } else {
+        box.className = 'p-4 rounded-2xl bg-soc-danger/10 border border-soc-danger/50 text-xs text-slate-200 space-y-1';
+        box.innerHTML = `<strong class="text-soc-danger">🚨 تحذير: تم رصد ${risks.length} مؤشرات خطورة!</strong><ul class="list-disc pr-4 text-slate-300">${risks.map(r => `<li>${r}</li>`).join('')}</ul>`;
+        pushAuditEvent('IT', 'URL-SCANNER', `رصد رابط تصيد مشبوه: ${url.substring(0, 42)}`, 'warn', 'مشبوه');
+      }
+    }
+
+    function renderPortsTable(list) {
+      const tbody = document.getElementById('portsTableBody');
+      tbody.innerHTML = list.map(p => `
+        <tr class="hover:bg-soc-card/40">
+          <td class="p-2.5 font-mono font-bold text-soc-sky">${p.port}</td>
+          <td class="p-2.5 font-mono text-white">${p.proto}</td>
+          <td class="p-2.5"><span class="px-2 py-0.5 rounded bg-soc-card border border-soc-border font-mono text-[10px]">${p.env}</span></td>
+          <td class="p-2.5 text-slate-300">${p.risk}</td>
+        </tr>
+      `).join('');
+    }
+
+    function filterPortsTable() {
+      const q = document.getElementById('portSearchInput').value.toLowerCase();
+      const filtered = portsData.filter(p =>
+        p.port.toLowerCase().includes(q) || p.proto.toLowerCase().includes(q) || p.env.toLowerCase().includes(q)
+      );
+      renderPortsTable(filtered);
+    }
+
+    // =========================================================================
+    // 8. TAB 5: ROI CALCULATOR & UNIFIED AUDIT LOG
+    // =========================================================================
+    function recalcRoi() {
+      const sites = parseInt(document.getElementById('roiSitesSlider').value, 10);
+      const scans = parseInt(document.getElementById('roiScansSlider').value, 10);
+      const cost = parseInt(document.getElementById('roiCostSlider').value, 10);
+
+      document.getElementById('roiSitesLabel').textContent = `${sites} ${sites === 1 ? 'موقع' : 'مواقع'}`;
+      document.getElementById('roiScansLabel').textContent = `${scans} عملية / يوم`;
+      document.getElementById('roiCostLabel').textContent = `${cost} مليون سنتيم`;
+
+      const saved = Math.round(sites * cost * 2.4 + scans * 1.5);
+      document.getElementById('roiSavedOutput').textContent = `${saved.toLocaleString('en-US')} مليون سنتيم / سنة`;
+    }
+
+    function setAuditFilter(filter) {
+      auditFilter = filter;
+      document.querySelectorAll('.afilter-btn').forEach(btn => {
+        const active = btn.dataset.afilter === filter;
+        btn.classList.toggle('bg-soc-card', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+      renderUnifiedAuditLog();
+    }
+
+    function renderUnifiedAuditLog() {
+      const tbody = document.getElementById('unifiedAuditBody');
+      const list = unifiedAuditLogs.filter(item => auditFilter === 'all' || item.domain === auditFilter);
+
+      tbody.innerHTML = list.map(row => {
+        let badgeStyle = 'bg-soc-neon/15 text-soc-neon';
+        if (row.severity === 'warn') badgeStyle = 'bg-soc-warning/15 text-soc-warning';
+        if (row.severity === 'danger') badgeStyle = 'bg-soc-danger/15 text-soc-danger';
+
+        const domainBadge = row.domain === 'OT'
+          ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+          : 'bg-soc-sky/15 text-soc-sky border border-soc-sky/30';
+
+        return `
+          <tr class="hover:bg-soc-card/40 transition">
+            <td class="p-3 font-mono text-slate-400 whitespace-nowrap">${row.time}</td>
+            <td class="p-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded font-mono font-bold text-[10px] ${domainBadge}">${row.domain}</span></td>
+            <td class="p-3 font-mono text-white whitespace-nowrap">${row.source}</td>
+            <td class="p-3 text-slate-200">${row.event}</td>
+            <td class="p-3 whitespace-nowrap"><span class="px-2.5 py-0.5 rounded-lg font-bold ${badgeStyle}">${row.label}</span></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function exportAuditCsv() {
+      const rows = [['التوقيت', 'النطاق', 'المصدر', 'الحدث الأمني', 'الحالة']];
+      unifiedAuditLogs.forEach(l => {
+        rows.push([l.time, l.domain, l.source, `"${l.event.replace(/"/g, '""')}"`, l.label]);
+      });
+      const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `haris-unified-audit-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
